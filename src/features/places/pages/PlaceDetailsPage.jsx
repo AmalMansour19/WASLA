@@ -80,6 +80,7 @@ const text = {
         readyText: 'Book your visit now and enjoy an unforgettable experience.',
         loginTitle: 'Please Login First',
         loginText: 'You need to log in to book this place.',
+        loginSaveText: 'You need to log in to save this place to your favorites.',
         cancel: 'Cancel',
         login: 'Login',
         close: 'Close',
@@ -123,6 +124,7 @@ const text = {
         readyText: 'احجز زيارتك الآن واستمتع بتجربة لا تُنسى.',
         loginTitle: 'سجّل الدخول أولًا',
         loginText: 'يجب تسجيل الدخول لحجز هذا المكان.',
+        loginSaveText: 'يجب تسجيل الدخول لحفظ هذا المكان في المفضلة.',
         cancel: 'إلغاء',
         login: 'تسجيل الدخول',
         close: 'إغلاق',
@@ -185,9 +187,15 @@ const getName = (place, language) =>
 
 const stripHtml = (value = '') => value.replace(/<[^>]*>/g, '').trim();
 
-function readFavorites() {
+// Each logged-in user has their own saved places
+const getFavoritesKey = (user) => (user ? `${FAVORITES_KEY}-${user.id ?? user.email}` : null);
+
+function readFavorites(user) {
+    const key = getFavoritesKey(user);
+    if (!key) return [];
+
     try {
-        return JSON.parse(localStorage.getItem(FAVORITES_KEY)) || [];
+        return JSON.parse(localStorage.getItem(key)) || [];
     } catch {
         return [];
     }
@@ -235,7 +243,7 @@ function PlaceDetailsPage() {
     const { placeId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, user } = useAuth();
     const { language } = usePreferences();
 
     const [heroFailed, setHeroFailed] = useState(false);
@@ -243,7 +251,8 @@ function PlaceDetailsPage() {
     const [lightboxIndex, setLightboxIndex] = useState(null);
     const [activeSection, setActiveSection] = useState('overview');
     const [showLoginModal, setShowLoginModal] = useState(false);
-    const [favorites, setFavorites] = useState(readFavorites);
+    const [loginReason, setLoginReason] = useState('book');
+    const [favorites, setFavorites] = useState(() => readFavorites(user));
     const [toast, setToast] = useState('');
     const relatedRef = useRef(null);
 
@@ -301,6 +310,11 @@ function PlaceDetailsPage() {
             active = false;
         };
     }, [place]);
+
+    // Reload saved places on login / logout
+    useEffect(() => {
+        setFavorites(readFavorites(user));
+    }, [user]);
 
     useEffect(() => {
         if (place) document.title = `${getName(place, language)} | WASLA`;
@@ -407,9 +421,14 @@ function PlaceDetailsPage() {
 
     /* ---------- Actions ---------- */
 
+    const askToLogin = (reason) => {
+        setLoginReason(reason);
+        setShowLoginModal(true);
+    };
+
     const handleBookNow = () => {
         if (!isAuthenticated) {
-            setShowLoginModal(true);
+            askToLogin('book');
             return;
         }
         navigate(getBookingPath(place.id));
@@ -418,12 +437,17 @@ function PlaceDetailsPage() {
     const goToLogin = () => navigate('/login', { state: { from: location.pathname } });
 
     const toggleFavorite = () => {
+        if (!isAuthenticated) {
+            askToLogin('save');
+            return;
+        }
+
         const next = isFavorite ? favorites.filter((id) => id !== place.id) : [...favorites, place.id];
         setFavorites(next);
         setToast(isFavorite ? '' : tr.saved);
 
         try {
-            localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+            localStorage.setItem(getFavoritesKey(user), JSON.stringify(next));
         } catch {
             // Favorites still work for the current session.
         }
@@ -1006,7 +1030,7 @@ function PlaceDetailsPage() {
                             </div>
 
                             <h2 className="mt-6 text-xl font-extrabold">{tr.loginTitle}</h2>
-                            <p className="mt-2 text-sm text-[var(--wasla-muted)]">{tr.loginText}</p>
+                            <p className="mt-2 text-sm text-[var(--wasla-muted)]">{loginReason === 'save' ? tr.loginSaveText : tr.loginText}</p>
 
                             <div className="mt-7 grid grid-cols-2 gap-3">
                                 <button
