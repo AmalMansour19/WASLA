@@ -7,6 +7,7 @@ import AuthLayout from '../components/layout/AuthLayout.jsx';
 // Public Pages
 import HomePage from '../features/home/pages/HomePage.jsx';
 import PlacesPage from '../features/places/pages/PlacesPage.jsx';
+import PlaceDetailsPage from '../features/places/pages/PlaceDetailsPage.jsx';
 import GovernoratesPage from '../features/places/pages/GovernoratesPage.jsx';
 import GuidesPage from '../features/guides/pages/GuidesPage.jsx';
 import PackagesPage from '../features/packages/pages/PackagesPage.jsx';
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
             // Public Pages
             { index: true, element: <HomePage /> },
             { path: 'places', element: <PlacesPage /> },
+            { path: 'places/:placeId', element: <PlaceDetailsPage /> },
             { path: 'governorates', element: <GovernoratesPage /> },
             { path: 'guides', element: <GuidesPage /> },
             { path: 'packages', element: <PackagesPage /> },
