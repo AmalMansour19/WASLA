@@ -1,3 +1,4 @@
+import '../packages.css';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, CalendarDays, MapPin, Star } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
@@ -19,11 +20,11 @@ function PackageDetailsPage() {
 
   if (!pkg) {
     return (
-      <div className="bg-[#FBF7F0] px-4 py-24 text-center text-[#3b2a1a]">
+        <div className="packages-theme bg-[var(--wasla-background)] px-4 py-24 text-center text-[var(--wasla-text)]">
         <p className="mb-4 text-lg font-bold">
           {isArabic ? 'الباقة غير موجودة.' : 'Package not found.'}
         </p>
-        <Link to="/packages" className="font-bold text-[#E39B1B] underline">
+       <Link to="/packages" className="font-bold text-[var(--wasla-accent)] underline">
           {isArabic ? 'رجوع للباقات' : 'Back to Packages'}
         </Link>
       </div>
@@ -46,11 +47,11 @@ function PackageDetailsPage() {
   }));
 
   return (
-    <div className="bg-[#FBF7F0] pb-16 text-[#3b2a1a]">
+    <div className="packages-theme bg-[var(--wasla-background)] pb-16 text-[var(--wasla-text)]">
       <div className="mx-auto max-w-6xl px-4 pt-6">
         <Link
           to="/packages"
-          className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold shadow ring-1 ring-black/10 hover:bg-amber-50"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--wasla-surface)] px-4 py-2 text-sm font-bold shadow ring-1 ring-[var(--wasla-border)] hover:	bg-[var(--wasla-accent-soft)]"
         >
           <ArrowLeft size={16} className="rtl:rotate-180" />
           {isArabic ? 'رجوع للباقات' : 'Back to Packages'}
@@ -90,12 +91,12 @@ function PackageDetailsPage() {
           <p className="mb-4 flex items-center gap-1 text-sm">
             <Star size={16} className="fill-[#E39B1B] text-[#E39B1B]" />
             <span className="font-bold">{pkg.rating}</span>
-            <span className="text-gray-500">
+            <span className="text-[var(--wasla-muted)]">
               ({reviewsLabel(pkg.reviews)} {isArabic ? 'تقييم' : 'reviews'})
             </span>
           </p>
 
-          <p className="mb-5 text-gray-600">{description}</p>
+          <p className="mb-5 	text-[var(--wasla-text-secondary)]">{description}</p>
 
           <div className="mb-5 flex flex-wrap gap-6 text-sm text-gray-700">
             <span className="flex items-center gap-2">
@@ -126,21 +127,21 @@ function PackageDetailsPage() {
 
       {/* Highlights + Included */}
       <section className="mx-auto mt-10 grid max-w-6xl gap-6 px-4 md:grid-cols-2">
-        <div className="rounded-2xl bg-white p-6 shadow-md ring-1 ring-black/5">
+        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'أبرز ما في الباقة' : 'Package Highlights'}
           </h2>
           <ul className="space-y-3">
             {places.map((place) => (
               <li key={place} className="flex items-center gap-3">
-                <Check size={18} className="text-emerald-600" />
+                <Check size={18} className="text-[var(--wasla-success)]" />
                 {isArabic ? `زيارة ${place}` : `Visit ${place}`}
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow-md ring-1 ring-black/5">
+        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'متضمن في الباقة' : 'What’s Included?'}
           </h2>
@@ -160,7 +161,7 @@ function PackageDetailsPage() {
 
       {/* Itinerary */}
       <section className="mx-auto mt-6 max-w-6xl px-4">
-        <div className="rounded-2xl bg-white p-6 shadow-md ring-1 ring-black/5">
+        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'البرنامج' : 'Itinerary'}
           </h2>
@@ -174,7 +175,7 @@ function PackageDetailsPage() {
                   <p className="font-bold">
                     {isArabic ? `اليوم ${d.day}` : `Day ${d.day}`}
                   </p>
-                  <p className="text-gray-600">
+                  <p className="	text-[var(--wasla-text-secondary)]">
                     {d.items.length > 0
                       ? d.items.join(isArabic ? '، ' : ', ')
                       : isArabic
@@ -189,12 +190,12 @@ function PackageDetailsPage() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl bg-amber-50 px-6 py-5 ring-1 ring-amber-200">
+      <section className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl 	bg-[var(--wasla-accent-soft)] px-6 py-5 ring-1 ring-[var(--wasla-border)]">
         <div>
           <p className="font-bold">
             {isArabic ? 'جاهزة لرحلة مميزة؟' : 'Ready for an amazing journey?'}
           </p>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm 	text-[var(--wasla-text-secondary)]">
             {isArabic
               ? 'احجزي الآن واصنعي ذكريات لا تُنسى!'
               : 'Book now and create unforgettable memories!'}
@@ -223,14 +224,14 @@ function PackageDetailsPage() {
             <Link
               key={p.id}
               to={`/packages/${p.id}`}
-              className="group overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-xl"
+              className="group overflow-hidden rounded-2xl bg-[var(--wasla-surface)] shadow-md ring-1 ring-[var(--wasla-border)] transition hover:-translate-y-1 hover:shadow-xl"
             >
               <div className="relative h-32 overflow-hidden bg-gradient-to-br from-amber-700 to-amber-300">
               <CoverImage gov={p.gov} alt={isArabic ? p.nameAr : p.nameEn} width={500} image={p.image} credit={p.imageCredit} />
               </div>
               <div className="p-4">
                 <p className="font-bold">{isArabic ? p.nameAr : p.nameEn}</p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm 	text-[var(--wasla-text-secondary)]">
                   {daysLabel(p.days, isArabic)} ·{' '}
                   {isArabic ? `${p.price.toLocaleString()} جنيه` : `EGP ${p.price.toLocaleString()}`}
                 </p>
