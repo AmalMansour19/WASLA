@@ -1,0 +1,58 @@
+.packages-theme {
+  --pk-card: color-mix(in srgb, var(--wasla-background) 92%, var(--wasla-text) 8%);
+  --pk-muted: color-mix(in srgb, var(--wasla-text) 65%, var(--wasla-background));
+  --pk-border: color-mix(in srgb, var(--wasla-text) 15%, transparent);
+  --pk-soft: color-mix(in srgb, var(--wasla-accent) 12%, var(--wasla-background));
+}
+/* ---------- القوائم (Price / Duration / Sort) ---------- */
+.packages-theme select {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+.packages-theme select:hover,
+.packages-theme select:focus-visible {
+  box-shadow: 0 0 0 2px var(--wasla-accent);
+}
+
+.packages-theme select option {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+/* القائمة المفتوحة بتصميم الفريق (المتصفحات الجديدة) */
+@supports (appearance: base-select) {
+  .packages-theme select,
+  .packages-theme select::picker(select) {
+    appearance: base-select;
+  }
+
+  .packages-theme select::picker(select) {
+    background: var(--wasla-surface);
+    border: 1px solid var(--pk-border);
+    border-radius: 16px;
+    padding: 6px;
+    margin-top: 8px;
+    box-shadow: 0 12px 30px var(--wasla-shadow-hover);
+  }
+
+  .packages-theme select option {
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .packages-theme select option:hover,
+  .packages-theme select option:focus-visible {
+    background: var(--pk-soft);
+  }
+
+  .packages-theme select option:checked {
+    background: var(--wasla-accent);
+    color: #fff;
+  }
+
+  .packages-theme select option::checkmark {
+    display: none;
+  }
+}
