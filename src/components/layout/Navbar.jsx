@@ -64,7 +64,7 @@ function BrandLogo() {
             aria-label="WASLA home"
         >
             <span className="relative flex h-12 w-12 items-center justify-center">
-                <span className="absolute inset-0 rounded-2xl bg-[#FF8A32] rotate-[-8deg] transition-transform duration-300 group-hover:rotate-0" />
+                <span className="absolute inset-0 rotate-[-8deg] rounded-2xl bg-[#FF8A32] transition-transform duration-300 group-hover:rotate-0" />
 
                 <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-white/20 bg-[#102B43] text-[#FF8A32]">
                     <MapPin size={29} strokeWidth={2.5} />
@@ -83,6 +83,26 @@ function BrandLogo() {
                 </span>
             </span>
         </Link>
+    );
+}
+
+function UserAvatar({ user, size = 'normal' }) {
+    const sizeClass = size === 'small' ? 'h-9 w-9' : 'h-8 w-8';
+
+    return (
+        <span
+            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF8A32] bg-white/10 ${sizeClass}`}
+        >
+            {user?.image ? (
+                <img
+                    src={user.image}
+                    alt={user?.name || 'User'}
+                    className="h-full w-full object-cover"
+                />
+            ) : (
+                <UserCircle size={size === 'small' ? 22 : 20} />
+            )}
+        </span>
     );
 }
 
@@ -134,10 +154,9 @@ function Navbar() {
     const getLinkClass = ({ isActive }) => `
         relative rounded-full px-2 py-2.5 text-sm font-bold
         transition-all duration-200 ease-out
-        ${
-            isActive
-                ? 'bg-[#FF8A32] text-[#10243A] shadow-md shadow-[#FF8A32]/20'
-                : 'text-[#E6EDF4] hover:bg-white/10 hover:text-[#FFAD65]'
+        ${isActive
+            ? 'bg-[#FF8A32] text-[#10243A] shadow-md shadow-[#FF8A32]/20'
+            : 'text-[#E6EDF4] hover:bg-white/10 hover:text-[#FFAD65]'
         }
     `;
 
@@ -172,10 +191,9 @@ function Navbar() {
                         ? ({ isActive }) => `
                             rounded-xl px-4 py-3 text-sm font-bold
                             transition-all duration-300
-                            ${
-                                isActive
-                                    ? 'bg-[#FF8A32] text-[#10243A]'
-                                    : 'text-white hover:bg-white/10 hover:text-[#FFAD65]'
+                            ${isActive
+                                ? 'bg-[#FF8A32] text-[#10243A]'
+                                : 'text-white hover:bg-white/10 hover:text-[#FFAD65]'
                             }
                         `
                         : getLinkClass
@@ -194,7 +212,6 @@ function Navbar() {
                 className="mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
                 aria-label="Main navigation"
             >
-                {/* Brand */}
                 <BrandLogo />
 
                 {/* Desktop Navigation */}
@@ -235,10 +252,7 @@ function Navbar() {
                     <div className="relative hidden lg:block">
                         {!isAuthenticated ? (
                             <div className="flex items-center gap-2">
-                                <Link
-                                    to="/login"
-                                    className={actionButtonClass}
-                                >
+                                <Link to="/login" className={actionButtonClass}>
                                     {t('login')}
                                 </Link>
 
@@ -259,7 +273,7 @@ function Navbar() {
                                     className={actionButtonClass}
                                     aria-expanded={isAccountMenuOpen}
                                 >
-                                    <UserCircle size={19} />
+                                    <UserAvatar user={user} />
 
                                     <span className="max-w-28 truncate">
                                         {user?.name}
@@ -270,14 +284,18 @@ function Navbar() {
 
                                 {isAccountMenuOpen && (
                                     <div className="absolute end-0 top-full mt-3 w-60 rounded-2xl border border-white/10 bg-[#10243A] p-3 shadow-2xl shadow-black/30">
-                                        <div className="border-b border-white/10 px-3 pb-3">
-                                            <p className="truncate text-sm font-bold text-white">
-                                                {user?.name}
-                                            </p>
+                                        <div className="flex items-center gap-3 border-b border-white/10 px-3 pb-3">
+                                            <UserAvatar user={user} />
 
-                                            <p className="mt-1 text-xs text-[#FFAD65]">
-                                                {roleLabels[user?.role] || user?.role}
-                                            </p>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-bold text-white">
+                                                    {user?.name}
+                                                </p>
+
+                                                <p className="mt-1 text-xs text-[#FFAD65]">
+                                                    {roleLabels[user?.role] || user?.role}
+                                                </p>
+                                            </div>
                                         </div>
 
                                         {dashboardPath && (
@@ -297,9 +315,7 @@ function Navbar() {
                                             className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
                                         >
                                             <LogOut size={17} />
-                                            {language === 'ar'
-                                                ? 'تسجيل الخروج'
-                                                : 'Logout'}
+                                            {language === 'ar' ? 'تسجيل الخروج' : 'Logout'}
                                         </button>
                                     </div>
                                 )}
@@ -353,10 +369,7 @@ function Navbar() {
                         ) : (
                             <div className="rounded-xl border border-white/10 p-4">
                                 <div className="mb-3 flex items-center gap-3">
-                                    <UserCircle
-                                        size={30}
-                                        className="text-[#FF8A32]"
-                                    />
+                                    <UserAvatar user={user} size="small" />
 
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-bold text-white">
@@ -386,9 +399,7 @@ function Navbar() {
                                     className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
                                 >
                                     <LogOut size={17} />
-                                    {language === 'ar'
-                                        ? 'تسجيل الخروج'
-                                        : 'Logout'}
+                                    {language === 'ar' ? 'تسجيل الخروج' : 'Logout'}
                                 </button>
                             </div>
                         )}
