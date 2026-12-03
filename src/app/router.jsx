@@ -29,20 +29,26 @@ import ProtectedRoute from "./guards/ProtectedRoute.jsx";
 import RoleRoute from "./guards/RoleRoute.jsx";
 import DashboardRedirect from "./guards/DashboardRedirect.jsx";
 
-// Dashboard Overview Pages
+// Dashboard Pages
 import TouristDashboardPage from "../features/tourist/pages/TouristDashboardPage.jsx";
 import GuideDashboardPage from "../features/guide/pages/GuideDashboardPage.jsx";
 import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
+import AdminPlacesPage from "../features/admin/pages/AdminPlacesPage.jsx";
+import AdminPackagesPage from "../features/admin/pages/AdminPackagesPage.jsx";
+import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
+import AdminGuidesPage from "../features/admin/pages/AdminGuidesPage.jsx";
 
-
-import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
+// Tourist Bookings & Trips
+import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.jsx";
+import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
 import BookingPage from "../features/bookings/pages/BookingPage.jsx";
 
+// Tourist Favorites & Reviews
 import FavoritesPage from "../features/favorites/pages/FavoritesPage.jsx";
 import MyReviewsPage from "../features/reviews/pages/MyReviewsPage.jsx";
 
-import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
-import AdminGuidesPage from "../features/admin/pages/AdminGuidesPage.jsx";
+// Guide
+import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
 
 const router = createBrowserRouter([
   // Authentication Layout
@@ -79,10 +85,7 @@ const router = createBrowserRouter([
       { path: "about", element: <AboutPage /> },
       { path: "contact", element: <ContactPage /> },
       { path: "*", element: <NotFoundPage /> },
-
-      
     ],
-    
   },
 
   // Dashboard Routes
@@ -111,30 +114,20 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/tourist/bookings",
-                element: (
-                  <DashboardPlaceholder
-                    title="My Bookings"
-                    titleAr="حجوزاتي"
-                  />
-                ),
+                element: <TouristBookingsPage />,
               },
               {
                 path: "dashboard/tourist/trips",
-                element: (
-                  <DashboardPlaceholder
-                    title="My Trips"
-                    titleAr="رحلاتي"
-                  />
-                ),
+                element: <TouristTripsPage />,
               },
               {
-                  path: "dashboard/tourist/favorites",
-                  element: <FavoritesPage />,
-                },
-                {
-                  path: "dashboard/tourist/reviews",
-                  element: <MyReviewsPage />,
-                },
+                path: "dashboard/tourist/favorites",
+                element: <FavoritesPage />,
+              },
+              {
+                path: "dashboard/tourist/reviews",
+                element: <MyReviewsPage />,
+              },
             ],
           },
         ],
@@ -191,39 +184,19 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/admin/users",
-                element: (
-                  <DashboardPlaceholder
-                    title="Users Management"
-                    titleAr="إدارة المستخدمين"
-                  />
-                ),
+                element: <AdminUsersPage />,
               },
               {
                 path: "dashboard/admin/guides",
-                element: (
-                  <DashboardPlaceholder
-                    title="Guides Management"
-                    titleAr="إدارة المرشدين"
-                  />
-                ),
+                element: <AdminGuidesPage />,
               },
               {
                 path: "dashboard/admin/places",
-                element: (
-                  <DashboardPlaceholder
-                    title="Places Management"
-                    titleAr="إدارة الأماكن"
-                  />
-                ),
+                element: <AdminPlacesPage />,
               },
               {
                 path: "dashboard/admin/packages",
-                element: (
-                  <DashboardPlaceholder
-                    title="Packages Management"
-                    titleAr="إدارة الباقات"
-                  />
-                ),
+                element: <AdminPackagesPage />,
               },
             ],
           },
