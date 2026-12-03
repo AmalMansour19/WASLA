@@ -3,8 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
 
 import placesData from "../../../data/places-with-images.json";
+
 import { getDestinationMeta } from "../data/mockDestinationMeta.js";
+import { getCategoryLabel } from "../utils/categoryTranslations.js";
+import { getFavorites, addFavorite, removeFavorite } from "../services/favoritesService.js";
+
+import { getPlaceImage } from "../../../services/imageService.js";
+
 import { useAuth } from "../../../app/contexts/AuthContext.jsx";
+import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
 import {
   getFavorites,
@@ -60,7 +67,21 @@ const LABEL_CLASS =
   "mb-2 flex items-center gap-2.5 text-sm font-bold text-[#183B56]";
 
 /* ========================================
-   Reusable SVG Icon
+   Place Helpers
+======================================== */
+
+const getPlaceName = (place, language) =>
+    language === "ar"
+        ? place.nameAr || place.nameEn || ""
+        : place.nameEn || place.nameAr || "";
+
+const getPlaceDescription = (place, language) =>
+    language === "ar"
+        ? place.descriptionAr || place.descriptionEn || ""
+        : place.descriptionEn || place.descriptionAr || "";
+
+/* ========================================
+   Icon Component
 ======================================== */
 
 const Icon = ({ name, className = "h-5 w-5" }) => {
@@ -463,7 +484,6 @@ const EmptyState = ({ onClear }) => (
     </button>
   </div>
 );
-
 /* ========================================
    Places Page
 ======================================== */
