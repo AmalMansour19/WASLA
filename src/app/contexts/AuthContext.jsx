@@ -5,13 +5,16 @@ import {
     useState,
 } from 'react';
 
+
 import {
     login as loginService,
     signup as signupService,
     logout as logoutService,
     getCurrentUser,
+    requestPasswordReset as requestPasswordResetService,
+    resetPassword as resetPasswordService,
+    updateProfile as updateProfileService,
 } from '../../features/auth/services/authService.js';
-
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -29,6 +32,26 @@ export function AuthProvider({ children }) {
         return newUser;
     }
 
+    function requestPasswordReset(email) {
+        return requestPasswordResetService(email);
+    }
+
+    function resetPassword(email, newPassword) {
+        return resetPasswordService(email, newPassword);
+    }
+
+    function updateProfile(profileData) {
+        if (!user?.id) {
+            throw new Error('No authenticated user.');
+        }
+
+        const updatedUser = updateProfileService(user.id, profileData);
+
+        setUser(updatedUser);
+
+        return updatedUser;
+    }
+
     function logout() {
         logoutService();
         setUser(null);
@@ -44,6 +67,9 @@ export function AuthProvider({ children }) {
                 login,
                 signup,
                 logout,
+                requestPasswordReset,
+                resetPassword,
+                updateProfile,
             }}
         >
             {children}

@@ -1,0 +1,64 @@
+/* القوائم (Price / Duration / Sort) */
+.packages-theme select.pk-select {
+  height: 2.5rem;
+  border: 0;
+  border-radius: 9999px;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  color: var(--wasla-text);
+  background-color: var(--wasla-surface);
+  box-shadow: 0 1px 4px var(--wasla-shadow);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.packages-theme select.pk-select:hover {
+  background-color: var(--wasla-accent-soft);
+}
+
+.packages-theme select.pk-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--wasla-accent);
+}
+
+.packages-theme select.pk-select option {
+  background: var(--wasla-surface);
+  color: var(--wasla-text);
+}
+
+/* القائمة المفتوحة بتصميم الفريق (المتصفحات الجديدة) */
+@supports (appearance: base-select) {
+  .packages-theme select.pk-select,
+  .packages-theme select.pk-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .packages-theme select.pk-select::picker(select) {
+    background: var(--wasla-surface);
+    border: 0;
+    border-radius: 16px;
+    padding: 6px;
+    margin-top: 8px;
+    box-shadow: 0 12px 30px var(--wasla-shadow-hover);
+  }
+
+  .packages-theme select.pk-select option {
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .packages-theme select.pk-select option:hover {
+    background: var(--wasla-accent-soft);
+  }
+
+  .packages-theme select.pk-select option:checked {
+    background: var(--wasla-accent);
+    color: #fff;
+  }
+
+  .packages-theme select.pk-select option::checkmark {
+    display: none;
+  }
+}

@@ -3,18 +3,38 @@ import mockUsers from '../data/mockUsers.js';
 
 const USERS_KEY = 'wasla_users';
 const CURRENT_USER_KEY = 'wasla_current_user';
+const PASSWORD_OVERRIDES_KEY = 'wasla_password_overrides';
+const PROFILE_OVERRIDES_KEY = 'wasla_profile_overrides';
+
 
 // Get all registered users
+
 function getAllUsers() {
     try {
         const savedUsers = JSON.parse(
-            localStorage.getItem(USERS_KEY)
+            localStorage.getItem(USERS_KEY) || '[]'
         );
 
-        return [
+        const passwordOverrides = JSON.parse(
+            localStorage.getItem(PASSWORD_OVERRIDES_KEY) || '{}'
+        );
+
+        const profileOverrides = JSON.parse(
+            localStorage.getItem(PROFILE_OVERRIDES_KEY) || '{}'
+        );
+
+        const users = [
             ...mockUsers,
             ...(Array.isArray(savedUsers) ? savedUsers : []),
         ];
+
+        return users.map((user) => ({
+            ...user,
+            ...profileOverrides[user.id],
+            password:
+                passwordOverrides[user.email.toLowerCase()] ??
+                user.password,
+        }));
     } catch {
         return [...mockUsers];
     }
@@ -98,6 +118,47 @@ export function signup(userData) {
     return safeUser;
 }
 
+// Check whether an account exists
+export function requestPasswordReset(email) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = getAllUsers().find(
+        (item) => item.email.toLowerCase() === normalizedEmail
+    );
+
+    if (!user) {
+        throw new Error('No account found with this email.');
+    }
+
+    return normalizedEmail;
+}
+
+// Reset password
+export function resetPassword(email, newPassword) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = getAllUsers().find(
+        (item) => item.email.toLowerCase() === normalizedEmail
+    );
+
+    if (!user) {
+        throw new Error('Account not found.');
+    }
+
+    const passwordOverrides = JSON.parse(
+        localStorage.getItem(PASSWORD_OVERRIDES_KEY) || '{}'
+    );
+
+    passwordOverrides[normalizedEmail] = newPassword;
+
+    localStorage.setItem(
+        PASSWORD_OVERRIDES_KEY,
+        JSON.stringify(passwordOverrides)
+    );
+
+    return true;
+}
+
 // Get current logged-in user
 export function getCurrentUser() {
     try {
@@ -110,6 +171,76 @@ export function getCurrentUser() {
         return null;
     }
 }
+
+
+// Update current user's profile
+export function updateProfile(userId, profileData) {
+    const users = getAllUsers();
+
+    const user = users.find((item) => item.id === userId);
+
+    if (!user) {
+        throw new Error('User not found.');
+    }
+
+    const allowedFields = [
+        'name',
+        'phone',
+        'country',
+        'bio',
+        'image',
+        'experience',
+        'languages',
+        'governorates',
+        'price',
+    ];
+    const updatedFields = {};
+
+    allowedFields.forEach((field) => {
+        if (profileData[field] !== undefined) {
+            updatedFields[field] =
+                field === 'name'
+                    ? profileData[field].trim()
+                    : profileData[field];
+        }
+    });
+
+    if (
+        updatedFields.name !== undefined &&
+        !updatedFields.name
+    ) {
+        throw new Error('Name is required.');
+    }
+
+    const updatedUser = {
+        ...user,
+        ...updatedFields,
+    };
+
+    const profileOverrides = JSON.parse(
+        localStorage.getItem(PROFILE_OVERRIDES_KEY) || '{}'
+    );
+
+    profileOverrides[userId] = {
+        ...profileOverrides[userId],
+        ...updatedFields,
+    };
+
+    localStorage.setItem(
+        PROFILE_OVERRIDES_KEY,
+        JSON.stringify(profileOverrides)
+    );
+
+    const safeUser = sanitizeUser(updatedUser);
+
+    localStorage.setItem(
+        CURRENT_USER_KEY,
+        JSON.stringify(safeUser)
+    );
+
+    return safeUser;
+}
+
 
 // Logout
 export function logout() {
