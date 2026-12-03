@@ -25,7 +25,7 @@ import {
     X,
 } from 'lucide-react';
 
-import placesData from '../../../data/places-with-images.json';
+import placesData from "../../../data/places-with-images.json";
 import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 
@@ -34,7 +34,8 @@ import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 /* ------------------------------------------------------------------ */
 
 // The project has no booking page yet. Change this path once the booking step exists.
-const getBookingPath = (placeId) => `/packages?place=${encodeURIComponent(placeId)}`;
+const getBookingPath = (placeId) =>
+    `/booking?type=place&itemId=${encodeURIComponent(placeId)}`;
 
 const FAVORITES_KEY = 'wasla-favorites';
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';

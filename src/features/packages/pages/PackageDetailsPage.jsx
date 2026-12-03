@@ -1,3 +1,4 @@
+import '../packages.css';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, CalendarDays, MapPin, Star } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';

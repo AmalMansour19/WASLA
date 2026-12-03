@@ -311,8 +311,8 @@ function PackagesPage() {
             onClick={() => setPage(Math.min(totalPages, current + 1))}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wasla-surface)] shadow-sm hover:bg-[var(--wasla-accent-soft)]"
           >
-            <ChevronRight size={18} />
-          </button>
+          <ChevronLeft size={18} />
+           </button>
         </div>
       )}
 
