@@ -1,3 +1,4 @@
+
 const BOOKINGS_STORAGE_KEY = "wasla_bookings";
 
 export function getBookings() {

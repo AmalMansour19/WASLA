@@ -1,4 +1,3 @@
-
 import { useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 
@@ -1252,5 +1251,4 @@ function BookingPage() {
     </main>
   );
 }
-
 export default BookingPage;

@@ -38,8 +38,9 @@ import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.
 import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
 
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
-
-
+import BookingPage from "../features/bookings/pages/BookingPage.jsx";
+import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
+import AdminGuidesPage from "../features/admin/pages/AdminGuidesPage.jsx";
 const router = createBrowserRouter([
   // Authentication Layout
   {
@@ -63,10 +64,22 @@ const router = createBrowserRouter([
       { path: "guides", element: <GuidesPage /> },
       { path: "guides/:guideId", element: <GuideProfilePage /> },
       { path: "packages", element: <PackagesPage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: "booking",
+            element: <BookingPage />,
+          },
+        ],
+      },
       { path: "about", element: <AboutPage /> },
       { path: "contact", element: <ContactPage /> },
       { path: "*", element: <NotFoundPage /> },
+
+      
     ],
+    
   },
 
   // Dashboard Routes
@@ -166,21 +179,11 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/admin/users",
-                element: (
-                  <DashboardPlaceholder
-                    title="Users Management"
-                    titleAr="إدارة المستخدمين"
-                  />
-                ),
+                element: <AdminUsersPage />,
               },
               {
                 path: "dashboard/admin/guides",
-                element: (
-                  <DashboardPlaceholder
-                    title="Guides Management"
-                    titleAr="إدارة المرشدين"
-                  />
-                ),
+                element: <AdminGuidesPage />,
               },
               {
                 path: "dashboard/admin/places",
