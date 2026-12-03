@@ -52,13 +52,14 @@ function GuideProfilePage() {
     const initials = name.split(' ').slice(0, 2).map((w) => w.charAt(0)).join('');
 
     // لو مش عامل login يروح يسجل الأول
-    const handleBook = () => {
-        if (!user) {
-            navigate('/login');
-            return;
-        }
-        navigate('/bookings');
-    };
+   const handleBook = () => {
+    if (!user) {
+        navigate('/login');
+        return;
+    }
+
+    navigate(`/booking?type=guide&itemId=${guide.id}`);
+};
 
     return (
         <section className="mx-auto max-w-4xl px-4 py-12">

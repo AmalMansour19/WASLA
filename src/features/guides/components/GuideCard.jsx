@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Star, MapPin, Languages, Briefcase } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -43,7 +42,6 @@ function GuideCard({ guide, isArabic }) {
 
   return (
     <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-white/10 dark:bg-white/5">
-
       {/* Avatar and Name */}
       <div className="flex items-center gap-4">
         {showImage ? (
@@ -61,9 +59,7 @@ function GuideCard({ guide, isArabic }) {
         )}
 
         <div className="min-w-0">
-          <h3 className="truncate text-lg font-bold">
-            {name}
-          </h3>
+          <h3 className="truncate text-lg font-bold">{name}</h3>
 
           <p className="mt-1 flex items-center gap-1 text-sm opacity-70">
             <MapPin size={14} />
@@ -76,9 +72,7 @@ function GuideCard({ guide, isArabic }) {
       <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3 text-sm dark:bg-white/10">
         <span className="flex items-center gap-1 font-semibold">
           <Star size={16} className="fill-orange-400 text-orange-400" />
-          {guide.rating > 0
-            ? guide.rating
-            : isArabic ? "جديد" : "New"}
+          {guide.rating > 0 ? guide.rating : isArabic ? "جديد" : "New"}
         </span>
 
         <span className="flex items-center gap-1 opacity-80">
@@ -98,21 +92,30 @@ function GuideCard({ guide, isArabic }) {
         {langs || (isArabic ? "لم تُحدد اللغات" : "No languages specified")}
       </p>
 
-      {/* Price and Profile Link */}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-5">
-        <p className="text-lg font-bold">
+      {/* Price and Actions */}
+      <div className="mt-auto pt-5">
+        <p className="mb-4 text-lg font-bold">
           {guide.pricePerDay || 0}{" "}
           <span className="text-sm font-normal opacity-70">
             {isArabic ? "ج.م / اليوم" : "EGP / day"}
           </span>
         </p>
 
-        <Link
-          to={`/guides/${guide.id}`}
-          className="rounded-full bg-orange-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
-        >
-          {isArabic ? "عرض الملف" : "View Profile"}
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            to={`/guides/${guide.id}`}
+            className="flex-1 rounded-full border border-orange-500 px-3 py-2 text-center text-sm font-semibold text-orange-500 transition hover:bg-orange-50 dark:hover:bg-white/10"
+          >
+            {isArabic ? "عرض الملف" : "View Profile"}
+          </Link>
+
+          <Link
+            to={`/booking?type=guide&itemId=${guide.id}`}
+            className="flex-1 rounded-full bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-orange-600"
+          >
+            {isArabic ? "احجز الآن" : "Book Now"}
+          </Link>
+        </div>
       </div>
     </article>
   );
