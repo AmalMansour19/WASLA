@@ -1,3 +1,4 @@
+
 import { createBrowserRouter } from "react-router-dom";
 
 import MainLayout from "../components/layout/MainLayout.jsx";
@@ -33,9 +34,6 @@ import TouristDashboardPage from "../features/tourist/pages/TouristDashboardPage
 import GuideDashboardPage from "../features/guide/pages/GuideDashboardPage.jsx";
 import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
 
-//TouristDashboard
-import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.jsx";
-import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
 
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
 import BookingPage from "../features/bookings/pages/BookingPage.jsx";
@@ -108,22 +106,38 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/tourist/bookings",
-                element: <TouristBookingsPage />,
+                element: (
+                  <DashboardPlaceholder
+                    title="My Bookings"
+                    titleAr="حجوزاتي"
+                  />
+                ),
               },
               {
                 path: "dashboard/tourist/trips",
-                element: <TouristTripsPage />,
+                element: (
+                  <DashboardPlaceholder
+                    title="My Trips"
+                    titleAr="رحلاتي"
+                  />
+                ),
               },
               {
                 path: "dashboard/tourist/favorites",
                 element: (
-                  <DashboardPlaceholder title="Favorites" titleAr="المفضلة" />
+                  <DashboardPlaceholder
+                    title="Favorites"
+                    titleAr="المفضلة"
+                  />
                 ),
               },
               {
                 path: "dashboard/tourist/reviews",
                 element: (
-                  <DashboardPlaceholder title="My Reviews" titleAr="تقييماتي" />
+                  <DashboardPlaceholder
+                    title="My Reviews"
+                    titleAr="تقييماتي"
+                  />
                 ),
               },
             ],
@@ -158,7 +172,10 @@ const router = createBrowserRouter([
               {
                 path: "dashboard/guide/trips",
                 element: (
-                  <DashboardPlaceholder title="My Trips" titleAr="رحلاتي" />
+                  <DashboardPlaceholder
+                    title="My Trips"
+                    titleAr="رحلاتي"
+                  />
                 ),
               },
             ],

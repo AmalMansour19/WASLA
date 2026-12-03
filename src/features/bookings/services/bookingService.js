@@ -2,71 +2,82 @@
 const BOOKINGS_STORAGE_KEY = "wasla_bookings";
 
 export function getBookings() {
-  try {
-    const bookings = localStorage.getItem(BOOKINGS_STORAGE_KEY);
-    return bookings ? JSON.parse(bookings) : [];
-  } catch (error) {
-    console.error("Failed to load bookings:", error);
-    return [];
-  }
+    try {
+        const bookings = localStorage.getItem(BOOKINGS_STORAGE_KEY);
+        return bookings ? JSON.parse(bookings) : [];
+    } catch (error) {
+        console.error("Failed to load bookings:", error);
+        return [];
+    }
 }
 
 export function getUserBookings(userId) {
-  if (!userId) return [];
+    if (!userId) return [];
 
-  return getBookings().filter(
-    (booking) => String(booking.userId) === String(userId),
-  );
+    return getBookings().filter(
+        (booking) => String(booking.userId) === String(userId)
+    );
 }
 
 export function createBooking(bookingData) {
-  const bookings = getBookings();
+    const bookings = getBookings();
 
-  const newBooking = {
-    id: crypto.randomUUID(),
-    userId: bookingData.userId,
+    const newBooking = {
+        id: crypto.randomUUID(),
+        userId: bookingData.userId,
 
-    itemType: bookingData.itemType,
-    itemId: bookingData.itemId,
-    itemName: bookingData.itemName,
-    itemImage: bookingData.itemImage,
+        itemType: bookingData.itemType,
+        itemId: bookingData.itemId,
+        itemName: bookingData.itemName,
+        itemImage: bookingData.itemImage,
 
-    bookingDate: bookingData.bookingDate,
-    guests: bookingData.guests,
+        bookingDate: bookingData.bookingDate,
+        guests: bookingData.guests,
 
-    pricePerPerson: bookingData.pricePerPerson,
-    totalPrice: bookingData.totalPrice,
+        pricePerPerson: bookingData.pricePerPerson,
+        totalPrice: bookingData.totalPrice,
 
-    status: bookingData.itemType === "guide" ? "Pending" : "Confirmed",
-    paymentMethod: bookingData.paymentMethod,
-    paymentStatus: "demo_paid",
-    paymentMode: "demo",
+        status: "Confirmed",
+        paymentMethod: bookingData.paymentMethod,
+        paymentStatus: "demo_paid",
+        paymentMode: "demo",
 
-    createdAt: new Date().toISOString(),
-  };
+        createdAt: new Date().toISOString(),
+    };
 
-  const updatedBookings = [...bookings, newBooking];
+    const updatedBookings = [...bookings, newBooking];
 
-  localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(updatedBookings));
+    localStorage.setItem(
+        BOOKINGS_STORAGE_KEY,
+        JSON.stringify(updatedBookings)
+    );
 
-  return newBooking;
+    return newBooking;
 }
 
 export function cancelBooking(bookingId, userId) {
-  const bookings = getBookings();
+    const bookings = getBookings();
 
-  const updatedBookings = bookings.map((booking) => {
-    if (booking.id === bookingId && String(booking.userId) === String(userId)) {
-      return {
-        ...booking,
-        status: "Cancelled",
-      };
-    }
+    const updatedBookings = bookings.map((booking) => {
+        if (
+            booking.id === bookingId &&
+            String(booking.userId) === String(userId)
+        ) {
+            return {
+                ...booking,
+                status: "Cancelled",
+            };
+        }
 
-    return booking;
-  });
+        return booking;
+    });
 
-  localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(updatedBookings));
+    localStorage.setItem(
+        BOOKINGS_STORAGE_KEY,
+        JSON.stringify(updatedBookings)
+    );
 
-  return updatedBookings.find((booking) => booking.id === bookingId);
+    return updatedBookings.find(
+        (booking) => booking.id === bookingId
+    );
 }
