@@ -37,6 +37,8 @@ import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
 
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
 import BookingPage from "../features/bookings/pages/BookingPage.jsx";
+import FavoritesPage from "../features/favorites/pages/FavoritesPage.jsx";
+import MyReviewsPage from "../features/reviews/pages/MyReviewsPage.jsx";
 
 const router = createBrowserRouter([
   // Authentication Layout
@@ -122,23 +124,13 @@ const router = createBrowserRouter([
                 ),
               },
               {
-                path: "dashboard/tourist/favorites",
-                element: (
-                  <DashboardPlaceholder
-                    title="Favorites"
-                    titleAr="المفضلة"
-                  />
-                ),
-              },
-              {
-                path: "dashboard/tourist/reviews",
-                element: (
-                  <DashboardPlaceholder
-                    title="My Reviews"
-                    titleAr="تقييماتي"
-                  />
-                ),
-              },
+              path: "dashboard/tourist/favorites",
+              element: <FavoritesPage />,
+          },
+          {
+              path: "dashboard/tourist/reviews",
+              element: <MyReviewsPage />,
+          },
             ],
           },
         ],

@@ -615,6 +615,7 @@ const DestinationCard = ({
                     className="mt-5 flex w-full flex-row items-center gap-3"
                     dir="ltr"
                 >
+                
                     <button
                         type="button"
                         onClick={() => onViewDetails(place.id)}

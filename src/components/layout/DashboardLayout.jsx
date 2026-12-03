@@ -49,7 +49,7 @@ function DashboardLayout() {
     return (
         <div
             dir={isArabic ? 'rtl' : 'ltr'}
-            className="flex min-h-screen bg-[var(--wasla-background)] text-[var(--wasla-text)]"
+            className="flex h-screen overflow-hidden bg-[var(--wasla-background)] text-[var(--wasla-text)]"
         >
             {/* Mobile Overlay */}
             {sidebarOpen && (
@@ -72,7 +72,7 @@ function DashboardLayout() {
             />
 
             {/* Main Content */}
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
                 <DashboardHeader
                     roleTitle={roleTitle}
                     theme={theme}
