@@ -20,11 +20,11 @@ function PackageDetailsPage() {
 
   if (!pkg) {
     return (
-        <div className="packages-theme bg-[var(--wasla-background)] px-4 py-24 text-center text-[var(--wasla-text)]">
+      <div className="bg-[var(--wasla-background)] px-4 py-24 text-center text-[var(--wasla-text)]">
         <p className="mb-4 text-lg font-bold">
           {isArabic ? 'الباقة غير موجودة.' : 'Package not found.'}
         </p>
-       <Link to="/packages" className="font-bold text-[var(--wasla-accent)] underline">
+        <Link to="/packages" className="font-bold text-[var(--wasla-accent)] underline">
           {isArabic ? 'رجوع للباقات' : 'Back to Packages'}
         </Link>
       </div>
@@ -46,12 +46,14 @@ function PackageDetailsPage() {
     items: places.filter((_, idx) => idx % pkg.days === i),
   }));
 
+  const card = 'rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md';
+
   return (
-    <div className="packages-theme bg-[var(--wasla-background)] pb-16 text-[var(--wasla-text)]">
+    <div className="bg-[var(--wasla-background)] pb-16 text-[var(--wasla-text)]">
       <div className="mx-auto max-w-6xl px-4 pt-6">
         <Link
           to="/packages"
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--wasla-surface)] px-4 py-2 text-sm font-bold shadow ring-1 ring-[var(--wasla-border)] hover:	bg-[var(--wasla-accent-soft)]"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--wasla-surface)] px-4 py-2 text-sm font-bold shadow-sm hover:bg-[var(--wasla-accent-soft)]"
         >
           <ArrowLeft size={16} className="rtl:rotate-180" />
           {isArabic ? 'رجوع للباقات' : 'Back to Packages'}
@@ -62,16 +64,28 @@ function PackageDetailsPage() {
       <section className="mx-auto mt-6 grid max-w-6xl gap-8 px-4 lg:grid-cols-2">
         <div>
           <div className="group relative h-80 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-700 to-amber-300 shadow-lg">
-            <CoverImage gov={pkg.gov} alt={name} width={1200} image={pkg.image} credit={pkg.imageCredit} />
+            <CoverImage
+              gov={pkg.gov}
+              alt={name}
+              width={1200}
+              image={pkg.image}
+              credit={pkg.imageCredit}
+            />
           </div>
           {thumbs.length > 0 && (
             <div className="mt-3 grid grid-cols-4 gap-3">
               {thumbs.map((_, i) => (
                 <div
                   key={i}
-                  className="group relative h-20 overflow-hidden rounded-xl bg-amber-200"
+                  className="group relative h-20 overflow-hidden rounded-xl bg-[var(--wasla-surface-alt)]"
                 >
-                  <CoverImage gov={pkg.gov} index={i + 1} alt={name} width={400} />
+                  <CoverImage
+                    gov={pkg.gov}
+                    index={i + 1}
+                    alt={name}
+                    width={400}
+                    showCredit={false}
+                  />
                 </div>
               ))}
             </div>
@@ -80,8 +94,8 @@ function PackageDetailsPage() {
 
         <div className="flex flex-col">
           {pkg.popular && (
-            <span className="mb-3 inline-flex w-fit items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-              <Star size={12} className="fill-[#E39B1B] text-[#E39B1B]" />
+            <span className="mb-3 inline-flex w-fit items-center gap-1 rounded-full bg-[var(--wasla-accent-soft)] px-3 py-1 text-xs font-bold text-[var(--wasla-accent-dark)]">
+              <Star size={12} className="fill-[var(--wasla-accent)] text-[var(--wasla-accent)]" />
               {isArabic ? 'الأكثر مبيعاً' : 'Best Seller'}
             </span>
           )}
@@ -89,22 +103,22 @@ function PackageDetailsPage() {
           <h1 className="mb-2 text-3xl font-extrabold md:text-4xl">{name}</h1>
 
           <p className="mb-4 flex items-center gap-1 text-sm">
-            <Star size={16} className="fill-[#E39B1B] text-[#E39B1B]" />
+            <Star size={16} className="fill-[var(--wasla-accent)] text-[var(--wasla-accent)]" />
             <span className="font-bold">{pkg.rating}</span>
             <span className="text-[var(--wasla-muted)]">
               ({reviewsLabel(pkg.reviews)} {isArabic ? 'تقييم' : 'reviews'})
             </span>
           </p>
 
-          <p className="mb-5 	text-[var(--wasla-text-secondary)]">{description}</p>
+          <p className="mb-5 text-[var(--wasla-text-secondary)]">{description}</p>
 
-          <div className="mb-5 flex flex-wrap gap-6 text-sm text-gray-700">
+          <div className="mb-5 flex flex-wrap gap-6 text-sm text-[var(--wasla-text-secondary)]">
             <span className="flex items-center gap-2">
-              <CalendarDays size={16} className="text-[#E39B1B]" />
+              <CalendarDays size={16} className="text-[var(--wasla-accent)]" />
               {daysLabel(pkg.days, isArabic)}
             </span>
             <span className="flex items-center gap-2">
-              <MapPin size={16} className="text-[#E39B1B]" />
+              <MapPin size={16} className="text-[var(--wasla-accent)]" />
               {location}
             </span>
           </div>
@@ -118,7 +132,7 @@ function PackageDetailsPage() {
             onClick={() => {
               // TODO: نربطه بصفحة الحجز لما الفريق يجهزها
             }}
-            className="w-fit rounded-lg bg-[#E39B1B] px-8 py-3 font-bold text-white shadow transition hover:bg-[#c98714]"
+            className="w-fit rounded-lg bg-[var(--wasla-accent)] px-8 py-3 font-bold text-white shadow transition hover:bg-[var(--wasla-accent-dark)]"
           >
             {isArabic ? 'احجز الآن' : 'Book Now'}
           </button>
@@ -127,13 +141,13 @@ function PackageDetailsPage() {
 
       {/* Highlights + Included */}
       <section className="mx-auto mt-10 grid max-w-6xl gap-6 px-4 md:grid-cols-2">
-        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
+        <div className={card}>
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'أبرز ما في الباقة' : 'Package Highlights'}
           </h2>
           <ul className="space-y-3">
             {places.map((place) => (
-              <li key={place} className="flex items-center gap-3">
+              <li key={place} className="flex items-center gap-3 text-[var(--wasla-text-secondary)]">
                 <Check size={18} className="text-[var(--wasla-success)]" />
                 {isArabic ? `زيارة ${place}` : `Visit ${place}`}
               </li>
@@ -141,7 +155,7 @@ function PackageDetailsPage() {
           </ul>
         </div>
 
-        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
+        <div className={card}>
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'متضمن في الباقة' : 'What’s Included?'}
           </h2>
@@ -149,8 +163,8 @@ function PackageDetailsPage() {
             {pkg.includes.map((key) => {
               const Icon = services[key].icon;
               return (
-                <li key={key} className="flex items-center gap-3">
-                  <Icon size={20} className="text-[#E39B1B]" />
+                <li key={key} className="flex items-center gap-3 text-[var(--wasla-text-secondary)]">
+                  <Icon size={20} className="text-[var(--wasla-accent)]" />
                   {isArabic ? services[key].ar : services[key].en}
                 </li>
               );
@@ -161,21 +175,21 @@ function PackageDetailsPage() {
 
       {/* Itinerary */}
       <section className="mx-auto mt-6 max-w-6xl px-4">
-        <div className="rounded-2xl bg-[var(--wasla-surface)] p-6 shadow-md ring-1 ring-[var(--wasla-border)]">
+        <div className={card}>
           <h2 className="mb-4 text-xl font-bold">
             {isArabic ? 'البرنامج' : 'Itinerary'}
           </h2>
           <ol className="space-y-4">
             {itinerary.map((d) => (
               <li key={d.day} className="flex gap-4">
-                <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E39B1B] text-sm font-bold text-white">
+                <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--wasla-accent)] text-sm font-bold text-white">
                   {d.day}
                 </span>
                 <div>
                   <p className="font-bold">
                     {isArabic ? `اليوم ${d.day}` : `Day ${d.day}`}
                   </p>
-                  <p className="	text-[var(--wasla-text-secondary)]">
+                  <p className="text-[var(--wasla-text-secondary)]">
                     {d.items.length > 0
                       ? d.items.join(isArabic ? '، ' : ', ')
                       : isArabic
@@ -190,12 +204,12 @@ function PackageDetailsPage() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl 	bg-[var(--wasla-accent-soft)] px-6 py-5 ring-1 ring-[var(--wasla-border)]">
+      <section className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--wasla-accent-soft)] px-6 py-5">
         <div>
           <p className="font-bold">
             {isArabic ? 'جاهزة لرحلة مميزة؟' : 'Ready for an amazing journey?'}
           </p>
-          <p className="text-sm 	text-[var(--wasla-text-secondary)]">
+          <p className="text-sm text-[var(--wasla-text-secondary)]">
             {isArabic
               ? 'احجزي الآن واصنعي ذكريات لا تُنسى!'
               : 'Book now and create unforgettable memories!'}
@@ -203,7 +217,7 @@ function PackageDetailsPage() {
         </div>
         <button
           type="button"
-          className="rounded-lg bg-[#E39B1B] px-6 py-2 font-bold text-white transition hover:bg-[#c98714]"
+          className="rounded-lg bg-[var(--wasla-accent)] px-6 py-2 font-bold text-white transition hover:bg-[var(--wasla-accent-dark)]"
         >
           {isArabic ? 'احجز الآن' : 'Book Now'}
         </button>
@@ -215,7 +229,7 @@ function PackageDetailsPage() {
           <h2 className="text-xl font-bold">
             {isArabic ? 'باقات مشابهة' : 'Similar Packages'}
           </h2>
-          <Link to="/packages" className="text-sm font-bold text-[#E39B1B]">
+          <Link to="/packages" className="text-sm font-bold text-[var(--wasla-accent)]">
             {isArabic ? 'عرض الكل' : 'View All'}
           </Link>
         </div>
@@ -224,14 +238,21 @@ function PackageDetailsPage() {
             <Link
               key={p.id}
               to={`/packages/${p.id}`}
-              className="group overflow-hidden rounded-2xl bg-[var(--wasla-surface)] shadow-md ring-1 ring-[var(--wasla-border)] transition hover:-translate-y-1 hover:shadow-xl"
+              className="group overflow-hidden rounded-2xl bg-[var(--wasla-surface)] shadow-md transition hover:-translate-y-1 hover:shadow-xl"
             >
               <div className="relative h-32 overflow-hidden bg-gradient-to-br from-amber-700 to-amber-300">
-              <CoverImage gov={p.gov} alt={isArabic ? p.nameAr : p.nameEn} width={500} image={p.image} credit={p.imageCredit} />
+                <CoverImage
+                  gov={p.gov}
+                  alt={isArabic ? p.nameAr : p.nameEn}
+                  width={500}
+                  image={p.image}
+                  credit={p.imageCredit}
+                  showCredit={false}
+                />
               </div>
               <div className="p-4">
                 <p className="font-bold">{isArabic ? p.nameAr : p.nameEn}</p>
-                <p className="text-sm 	text-[var(--wasla-text-secondary)]">
+                <p className="text-sm text-[var(--wasla-text-secondary)]">
                   {daysLabel(p.days, isArabic)} ·{' '}
                   {isArabic ? `${p.price.toLocaleString()} جنيه` : `EGP ${p.price.toLocaleString()}`}
                 </p>
