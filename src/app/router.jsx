@@ -36,7 +36,7 @@ import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
 
 
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
-
+import BookingPage from "../features/bookings/pages/BookingPage.jsx";
 
 const router = createBrowserRouter([
   // Authentication Layout
@@ -61,10 +61,22 @@ const router = createBrowserRouter([
       { path: "guides", element: <GuidesPage /> },
       { path: "guides/:guideId", element: <GuideProfilePage /> },
       { path: "packages", element: <PackagesPage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: "booking",
+            element: <BookingPage />,
+          },
+        ],
+      },
       { path: "about", element: <AboutPage /> },
       { path: "contact", element: <ContactPage /> },
       { path: "*", element: <NotFoundPage /> },
+
+      
     ],
+    
   },
 
   // Dashboard Routes
