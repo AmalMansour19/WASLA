@@ -33,8 +33,8 @@ import DashboardRedirect from "./guards/DashboardRedirect.jsx";
 import TouristDashboardPage from "../features/tourist/pages/TouristDashboardPage.jsx";
 import GuideDashboardPage from "../features/guide/pages/GuideDashboardPage.jsx";
 import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
-
-
+import AdminPlacesPage from "../features/admin/pages/AdminPlacesPage.jsx";
+import AdminPackagesPage from "../features/admin/pages/AdminPackagesPage.jsx";
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
 import BookingPage from "../features/bookings/pages/BookingPage.jsx";
 import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
@@ -204,21 +204,11 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/admin/places",
-                element: (
-                  <DashboardPlaceholder
-                    title="Places Management"
-                    titleAr="إدارة الأماكن"
-                  />
-                ),
+                element: <AdminPlacesPage />,
               },
               {
                 path: "dashboard/admin/packages",
-                element: (
-                  <DashboardPlaceholder
-                    title="Packages Management"
-                    titleAr="إدارة الباقات"
-                  />
-                ),
+                element: <AdminPackagesPage />,
               },
             ],
           },
