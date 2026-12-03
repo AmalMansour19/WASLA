@@ -13,11 +13,7 @@ import { getPlaceImage } from "../../../services/imageService.js";
 import { useAuth } from "../../../app/contexts/AuthContext.jsx";
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
-import {
-  getFavorites,
-  addFavorite,
-  removeFavorite,
-} from "../services/favoritesService.js";
+
 
 /* ========================================
    Constants
