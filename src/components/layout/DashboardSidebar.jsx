@@ -45,15 +45,15 @@ function DashboardSidebar({
     return (
         <aside
             className={`
-                fixed inset-y-0 z-50 flex w-72 flex-col
+                fixed inset-y-0 z-50 flex h-screen w-72 shrink-0 flex-col
                 bg-[#102B43] text-white transition-transform
-                duration-300 lg:static lg:translate-x-0
+                duration-300 lg:relative lg:translate-x-0
                 ${isArabic ? 'right-0' : 'left-0'}
                 ${sidebarOpen
                     ? 'translate-x-0'
                     : isArabic
                         ? 'translate-x-full'
-                        : '-translate-x-full'
+                        : 'translate-x-full'
                 }
             `}
         >
