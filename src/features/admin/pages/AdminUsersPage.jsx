@@ -2,25 +2,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Search, UserCheck, UserX, Users, X } from 'lucide-react';
 
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
-import UserTable from '../components/UserTable.jsx';
+import UserTable, { DisableUserDialog, UserDetailsPanel } from '../components/UserTable.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Mock data (no backend yet)                                         */
 /* ------------------------------------------------------------------ */
 
 const initialUsers = [
-    { id: 'u-001', name: 'Tourist User', nameAr: 'مستخدم سائح', email: 'tourist@wasla.com', role: 'tourist', status: 'active' },
-    { id: 'u-002', name: 'Tour Guide', nameAr: 'مرشد سياحي', email: 'guide@wasla.com', role: 'guide', status: 'active' },
-    { id: 'u-003', name: 'Admin', nameAr: 'مدير النظام', email: 'admin@wasla.com', role: 'admin', status: 'active' },
-    { id: 'u-004', name: 'Sara Ahmed', nameAr: 'سارة أحمد', email: 'sara.ahmed@example.com', role: 'tourist', status: 'active' },
-    { id: 'u-005', name: 'Omar Khaled', nameAr: 'عمر خالد', email: 'omar.khaled@example.com', role: 'tourist', status: 'disabled' },
-    { id: 'u-006', name: 'Mona Hassan', nameAr: 'منى حسن', email: 'mona.hassan@example.com', role: 'guide', status: 'active' },
-    { id: 'u-007', name: 'Youssef Ali', nameAr: 'يوسف علي', email: 'youssef.ali@example.com', role: 'guide', status: 'disabled' },
-    { id: 'u-008', name: 'Nour El Din', nameAr: 'نور الدين', email: 'nour.eldin@example.com', role: 'tourist', status: 'active' },
-    { id: 'u-009', name: 'Laila Mahmoud', nameAr: 'ليلى محمود', email: 'laila.mahmoud@example.com', role: 'tourist', status: 'active' },
-    { id: 'u-010', name: 'Karim Fathy', nameAr: 'كريم فتحي', email: 'karim.fathy@example.com', role: 'guide', status: 'active' },
-    { id: 'u-011', name: 'Hana Ibrahim', nameAr: 'هنا إبراهيم', email: 'hana.ibrahim@example.com', role: 'tourist', status: 'disabled' },
-    { id: 'u-012', name: 'Ahmed Samir', nameAr: 'أحمد سمير', email: 'ahmed.samir@example.com', role: 'tourist', status: 'active' },
+    { id: 'u-001', name: 'Tourist User', nameAr: 'مستخدم سائح', email: 'tourist@wasla.com', role: 'tourist', status: 'active', joinedAt: '2026-01-12', lastActive: '2026-12-02', bookings: 9 },
+    { id: 'u-002', name: 'Tour Guide', nameAr: 'مرشد سياحي', email: 'guide@wasla.com', role: 'guide', status: 'active', joinedAt: '2026-02-03', lastActive: '2026-12-01', bookings: 0 },
+    { id: 'u-003', name: 'Admin', nameAr: 'مدير النظام', email: 'admin@wasla.com', role: 'admin', status: 'active', joinedAt: '2025-11-20', lastActive: '2026-12-03', bookings: 0 },
+    { id: 'u-004', name: 'Sara Ahmed', nameAr: 'سارة أحمد', email: 'sara.ahmed@example.com', role: 'tourist', status: 'active', joinedAt: '2026-03-18', lastActive: '2026-11-30', bookings: 4 },
+    { id: 'u-005', name: 'Omar Khaled', nameAr: 'عمر خالد', email: 'omar.khaled@example.com', role: 'tourist', status: 'disabled', joinedAt: '2026-04-02', lastActive: '2026-09-14', bookings: 2 },
+    { id: 'u-006', name: 'Mona Hassan', nameAr: 'منى حسن', email: 'mona.hassan@example.com', role: 'guide', status: 'active', joinedAt: '2026-02-27', lastActive: '2026-12-02', bookings: 0 },
+    { id: 'u-007', name: 'Youssef Ali', nameAr: 'يوسف علي', email: 'youssef.ali@example.com', role: 'guide', status: 'disabled', joinedAt: '2026-05-09', lastActive: '2026-08-21', bookings: 0 },
+    { id: 'u-008', name: 'Nour El Din', nameAr: 'نور الدين', email: 'nour.eldin@example.com', role: 'tourist', status: 'active', joinedAt: '2026-06-15', lastActive: '2026-12-01', bookings: 6 },
+    { id: 'u-009', name: 'Laila Mahmoud', nameAr: 'ليلى محمود', email: 'laila.mahmoud@example.com', role: 'tourist', status: 'active', joinedAt: '2026-07-01', lastActive: '2026-11-28', bookings: 3 },
+    { id: 'u-010', name: 'Karim Fathy', nameAr: 'كريم فتحي', email: 'karim.fathy@example.com', role: 'guide', status: 'active', joinedAt: '2026-03-05', lastActive: '2026-12-02', bookings: 0 },
+    { id: 'u-011', name: 'Hana Ibrahim', nameAr: 'هنا إبراهيم', email: 'hana.ibrahim@example.com', role: 'tourist', status: 'disabled', joinedAt: '2026-08-12', lastActive: '2026-10-03', bookings: 1 },
+    { id: 'u-012', name: 'Ahmed Samir', nameAr: 'أحمد سمير', email: 'ahmed.samir@example.com', role: 'tourist', status: 'active', joinedAt: '2026-09-22', lastActive: '2026-12-03', bookings: 5 },
 ];
 
 const text = {
@@ -42,7 +42,7 @@ const text = {
         clear: 'Clear filters',
         enabledToast: 'Account enabled',
         disabledToast: 'Account disabled',
-        clearSearch: 'Clear search',
+        dismiss: 'Dismiss',
     },
     ar: {
         eyebrow: 'لوحة الإدارة',
@@ -62,7 +62,7 @@ const text = {
         clear: 'مسح الفلاتر',
         enabledToast: 'تم تفعيل الحساب',
         disabledToast: 'تم تعطيل الحساب',
-        clearSearch: 'مسح البحث',
+        dismiss: 'إغلاق',
     },
 };
 
@@ -79,6 +79,15 @@ function AdminUsersPage() {
     const [roleFilter, setRoleFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
     const [toast, setToast] = useState('');
+    const [loading, setLoading] = useState(true);
+    const [selectedId, setSelectedId] = useState(null);
+    const [userToDisable, setUserToDisable] = useState(null);
+
+    // Fake loading so the skeleton shows. Remove this when real data comes from an API.
+    useEffect(() => {
+        const timer = setTimeout(() => setLoading(false), 800);
+        return () => clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -118,6 +127,20 @@ function AdminUsersPage() {
         setSearch('');
         setRoleFilter('all');
         setStatusFilter('all');
+    };
+
+    const selectedUser = users.find((user) => user.id === selectedId) ?? null;
+
+    // Disabling asks for confirmation first, enabling is immediate
+    const requestToggle = (user) => {
+        if (user.role === 'admin') return;
+
+        if (user.status === 'active') {
+            setUserToDisable(user);
+            return;
+        }
+
+        toggleStatus(user.id);
     };
 
     const toggleStatus = (id) => {
@@ -161,7 +184,9 @@ function AdminUsersPage() {
                             <Icon size={22} />
                         </span>
                         <div>
-                            <p className="text-3xl font-extrabold leading-none">{value}</p>
+                            <p className="text-3xl font-extrabold leading-none">
+                                {loading ? <span className="inline-block h-8 w-10 animate-pulse rounded-lg bg-[var(--wasla-border)]" /> : value}
+                            </p>
                             <p className="mt-1.5 text-sm text-[var(--wasla-muted)]">{label}</p>
                         </div>
                     </div>
@@ -215,10 +240,31 @@ function AdminUsersPage() {
 
             <UserTable
                 users={filteredUsers}
-                onToggleStatus={toggleStatus}
+                loading={loading}
+                onToggleStatus={requestToggle}
+                onSelect={setSelectedId}
                 onClear={clearFilters}
                 hasFilters={hasFilters}
             />
+
+            {selectedUser && (
+                <UserDetailsPanel
+                    user={selectedUser}
+                    onClose={() => setSelectedId(null)}
+                    onToggleStatus={requestToggle}
+                />
+            )}
+
+            {userToDisable && (
+                <DisableUserDialog
+                    user={userToDisable}
+                    onCancel={() => setUserToDisable(null)}
+                    onConfirm={() => {
+                        toggleStatus(userToDisable.id);
+                        setUserToDisable(null);
+                    }}
+                />
+            )}
 
             {/* Toast */}
             {toast && (
@@ -228,7 +274,7 @@ function AdminUsersPage() {
                 >
                     <Check size={16} className="text-[#F47C36]" />
                     {toast}
-                    <button type="button" aria-label={tr.clearSearch} onClick={() => setToast('')} className="ms-1 opacity-70 hover:opacity-100">
+                    <button type="button" aria-label={tr.dismiss} onClick={() => setToast('')} className="ms-1 opacity-70 hover:opacity-100">
                         <X size={14} />
                     </button>
                 </div>

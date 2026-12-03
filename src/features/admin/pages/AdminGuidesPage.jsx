@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Clock, Search, UserRoundCheck, UserRoundX, X } from 'lucide-react';
 
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
-import GuideTable from '../components/GuideTable.jsx';
+import GuideTable, { GuideDetailsPanel, RejectGuideDialog } from '../components/GuideTable.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Mock data (no backend yet)                                         */
@@ -30,16 +30,16 @@ const languageLabels = {
 };
 
 const initialGuides = [
-    { id: 'g-001', name: 'Sarah Ahmed', nameAr: 'سارة أحمد', specialty: 'Ancient Egypt', specialtyAr: 'مصر القديمة', governorates: ['cairo', 'giza'], languages: ['ar', 'en', 'fr'], rating: 4.9, reviews: 320, status: 'approved' },
-    { id: 'g-002', name: 'Mohamed Hassan', nameAr: 'محمد حسن', specialty: 'Tour Guide & Historian', specialtyAr: 'مرشد ومؤرخ', governorates: ['giza'], languages: ['ar', 'en', 'de'], rating: 4.8, reviews: 210, status: 'approved' },
-    { id: 'g-003', name: 'Nour El Din', nameAr: 'نور الدين', specialty: 'Licensed Tour Guide', specialtyAr: 'مرشد سياحي مرخّص', governorates: ['luxor', 'aswan'], languages: ['ar', 'en', 'es'], rating: 4.8, reviews: 176, status: 'approved' },
-    { id: 'g-004', name: 'Dina Mahmoud', nameAr: 'دينا محمود', specialty: 'Red Sea Diving & Beaches', specialtyAr: 'الغوص والشواطئ', governorates: ['red-sea', 'south-sinai'], languages: ['ar', 'en', 'it'], rating: 4.7, reviews: 128, status: 'approved' },
-    { id: 'g-005', name: 'Tarek Ali', nameAr: 'طارق علي', specialty: 'Nile Cruises', specialtyAr: 'الرحلات النيلية', governorates: ['aswan', 'luxor'], languages: ['ar', 'en'], rating: 4.6, reviews: 110, status: 'approved' },
-    { id: 'g-006', name: 'Laila Hossam', nameAr: 'ليلى حسام', specialty: 'Islamic Cairo', specialtyAr: 'القاهرة الإسلامية', governorates: ['cairo'], languages: ['ar', 'en', 'ru'], rating: 0, reviews: 0, status: 'pending' },
-    { id: 'g-007', name: 'Youssef Adel', nameAr: 'يوسف عادل', specialty: 'Photography Tours', specialtyAr: 'جولات التصوير', governorates: ['alexandria', 'cairo', 'giza'], languages: ['ar', 'en', 'fr', 'de'], rating: 0, reviews: 0, status: 'pending' },
-    { id: 'g-008', name: 'Hana Ibrahim', nameAr: 'هنا إبراهيم', specialty: 'Desert & Eco Tours', specialtyAr: 'رحلات الصحراء والبيئة', governorates: ['fayoum'], languages: ['ar', 'en'], rating: 0, reviews: 0, status: 'pending' },
-    { id: 'g-009', name: 'Karim Fathy', nameAr: 'كريم فتحي', specialty: 'Alexandria Heritage', specialtyAr: 'تراث الإسكندرية', governorates: ['alexandria'], languages: ['ar', 'en', 'it'], rating: 3.9, reviews: 14, status: 'rejected' },
-    { id: 'g-010', name: 'Mona Samir', nameAr: 'منى سمير', specialty: 'Family Trips', specialtyAr: 'رحلات العائلات', governorates: ['cairo', 'fayoum'], languages: ['ar', 'en', 'es'], rating: 0, reviews: 0, status: 'pending' },
+    { id: 'g-001', name: 'Sarah Ahmed', nameAr: 'سارة أحمد', specialty: 'Ancient Egypt', specialtyAr: 'مصر القديمة', governorates: ['cairo', 'giza'], languages: ['ar', 'en', 'fr'], rating: 4.9, reviews: 320, status: 'approved', joinedAt: '2025-09-14', tours: 84, bio: 'Egyptologist with 5+ years guiding visitors through Giza, Saqqara and the Egyptian Museum.', bioAr: 'مرشدة متخصصة في علم المصريات بخبرة تزيد عن 5 سنوات في الجيزة وسقارة والمتحف المصري.' },
+    { id: 'g-002', name: 'Mohamed Hassan', nameAr: 'محمد حسن', specialty: 'Tour Guide & Historian', specialtyAr: 'مرشد ومؤرخ', governorates: ['giza'], languages: ['ar', 'en', 'de'], rating: 4.8, reviews: 210, status: 'approved', joinedAt: '2025-08-02', tours: 120, bio: 'Historian who turns every site into a story. Private and small-group tours around Giza.', bioAr: 'مؤرخ يحوّل كل موقع إلى حكاية. جولات خاصة ومجموعات صغيرة حول الجيزة.' },
+    { id: 'g-003', name: 'Nour El Din', nameAr: 'نور الدين', specialty: 'Licensed Tour Guide', specialtyAr: 'مرشد سياحي مرخّص', governorates: ['luxor', 'aswan'], languages: ['ar', 'en', 'es'], rating: 4.8, reviews: 176, status: 'approved', joinedAt: '2025-10-21', tours: 96, bio: 'Licensed guide for the temples of Luxor and Aswan, fluent in three languages.', bioAr: 'مرشد مرخّص لمعابد الأقصر وأسوان ويتحدث ثلاث لغات بطلاقة.' },
+    { id: 'g-004', name: 'Dina Mahmoud', nameAr: 'دينا محمود', specialty: 'Red Sea Diving & Beaches', specialtyAr: 'الغوص والشواطئ', governorates: ['red-sea', 'south-sinai'], languages: ['ar', 'en', 'it'], rating: 4.7, reviews: 128, status: 'approved', joinedAt: '2025-11-05', tours: 61, bio: 'Diving instructor and beach guide across the Red Sea and Sinai coast.', bioAr: 'مدرّبة غوص ومرشدة شواطئ على ساحل البحر الأحمر وسيناء.' },
+    { id: 'g-005', name: 'Tarek Ali', nameAr: 'طارق علي', specialty: 'Nile Cruises', specialtyAr: 'الرحلات النيلية', governorates: ['aswan', 'luxor'], languages: ['ar', 'en'], rating: 4.6, reviews: 110, status: 'approved', joinedAt: '2025-12-09', tours: 48, bio: 'Nile cruise specialist between Luxor and Aswan, including felucca trips.', bioAr: 'متخصص في الرحلات النيلية بين الأقصر وأسوان، ومنها رحلات الفلوكة.' },
+    { id: 'g-006', name: 'Laila Hossam', nameAr: 'ليلى حسام', specialty: 'Islamic Cairo', specialtyAr: 'القاهرة الإسلامية', governorates: ['cairo'], languages: ['ar', 'en', 'ru'], rating: 0, reviews: 0, status: 'pending', joinedAt: '2026-11-24', tours: 0, bio: 'Wants to guide walking tours through Islamic Cairo and its old mosques and markets.', bioAr: 'ترغب في تقديم جولات مشي في القاهرة الإسلامية بمساجدها وأسواقها القديمة.' },
+    { id: 'g-007', name: 'Youssef Adel', nameAr: 'يوسف عادل', specialty: 'Photography Tours', specialtyAr: 'جولات التصوير', governorates: ['alexandria', 'cairo', 'giza'], languages: ['ar', 'en', 'fr', 'de'], rating: 0, reviews: 0, status: 'pending', joinedAt: '2026-11-27', tours: 0, bio: 'Photographer offering sunrise and street photography tours in Alexandria and Cairo.', bioAr: 'مصوّر يقدّم جولات تصوير عند الشروق وتصوير الشارع في الإسكندرية والقاهرة.' },
+    { id: 'g-008', name: 'Hana Ibrahim', nameAr: 'هنا إبراهيم', specialty: 'Desert & Eco Tours', specialtyAr: 'رحلات الصحراء والبيئة', governorates: ['fayoum'], languages: ['ar', 'en'], rating: 0, reviews: 0, status: 'pending', joinedAt: '2026-11-29', tours: 0, bio: 'Eco-tour guide for Wadi El Rayan, Tunis Village and the Fayoum desert.', bioAr: 'مرشدة رحلات بيئية في وادي الريان وقرية تونس وصحراء الفيوم.' },
+    { id: 'g-009', name: 'Karim Fathy', nameAr: 'كريم فتحي', specialty: 'Alexandria Heritage', specialtyAr: 'تراث الإسكندرية', governorates: ['alexandria'], languages: ['ar', 'en', 'it'], rating: 3.9, reviews: 14, status: 'rejected', rejectionReason: 'Tour guide license has expired. Please upload a valid license and apply again.', joinedAt: '2026-10-03', tours: 0, bio: "Heritage walks around Alexandria's Corniche and old districts.", bioAr: 'جولات تراثية على كورنيش الإسكندرية وأحيائها القديمة.' },
+    { id: 'g-010', name: 'Mona Samir', nameAr: 'منى سمير', specialty: 'Family Trips', specialtyAr: 'رحلات العائلات', governorates: ['cairo', 'fayoum'], languages: ['ar', 'en', 'es'], rating: 0, reviews: 0, status: 'pending', joinedAt: '2026-12-01', tours: 0, bio: 'Family-friendly day trips around Cairo and Fayoum for parents with kids.', bioAr: 'رحلات يومية مناسبة للعائلات والأطفال حول القاهرة والفيوم.' },
 ];
 
 const text = {
@@ -97,6 +97,15 @@ function AdminGuidesPage() {
     const [governorateFilter, setGovernorateFilter] = useState('all');
     const [languageFilter, setLanguageFilter] = useState('all');
     const [toast, setToast] = useState('');
+    const [loading, setLoading] = useState(true);
+    const [selectedId, setSelectedId] = useState(null);
+    const [guideToReject, setGuideToReject] = useState(null);
+
+    // Fake loading so the skeleton shows. Remove this when real data comes from an API.
+    useEffect(() => {
+        const timer = setTimeout(() => setLoading(false), 800);
+        return () => clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -144,10 +153,17 @@ function AdminGuidesPage() {
         setLanguageFilter('all');
     };
 
-    const updateStatus = (id, status, message) => {
-        setGuides((current) => current.map((guide) => (guide.id === id ? { ...guide, status } : guide)));
+    const updateStatus = (id, status, message, rejectionReason = '') => {
+        setGuides((current) =>
+            current.map((guide) => (guide.id === id ? { ...guide, status, rejectionReason } : guide))
+        );
         setToast(message);
     };
+
+    const selectedGuide = guides.find((guide) => guide.id === selectedId) ?? null;
+
+    // Rejecting opens a dialog that asks for a reason first
+    const requestReject = (id) => setGuideToReject(guides.find((guide) => guide.id === id) ?? null);
 
     const stats = [
         { label: tr.pending, value: counts.pending, icon: Clock, tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-300' },
@@ -185,7 +201,9 @@ function AdminGuidesPage() {
                             <Icon size={22} />
                         </span>
                         <div>
-                            <p className="text-3xl font-extrabold leading-none">{value}</p>
+                            <p className="text-3xl font-extrabold leading-none">
+                                {loading ? <span className="inline-block h-8 w-10 animate-pulse rounded-lg bg-[var(--wasla-border)]" /> : value}
+                            </p>
                             <p className="mt-1.5 text-sm text-[var(--wasla-muted)]">{label}</p>
                         </div>
                     </div>
@@ -273,13 +291,37 @@ function AdminGuidesPage() {
 
             <GuideTable
                 guides={filteredGuides}
+                loading={loading}
                 governorateLabels={governorateLabels}
                 languageLabels={languageLabels}
                 onAccept={(id) => updateStatus(id, 'approved', tr.acceptedToast)}
-                onReject={(id) => updateStatus(id, 'rejected', tr.rejectedToast)}
+                onReject={requestReject}
+                onSelect={setSelectedId}
                 onClear={clearFilters}
                 hasFilters={hasFilters}
             />
+
+            {selectedGuide && (
+                <GuideDetailsPanel
+                    guide={selectedGuide}
+                    governorateLabels={governorateLabels}
+                    languageLabels={languageLabels}
+                    onClose={() => setSelectedId(null)}
+                    onAccept={(id) => updateStatus(id, 'approved', tr.acceptedToast)}
+                    onReject={requestReject}
+                />
+            )}
+
+            {guideToReject && (
+                <RejectGuideDialog
+                    guide={guideToReject}
+                    onCancel={() => setGuideToReject(null)}
+                    onConfirm={(reason) => {
+                        updateStatus(guideToReject.id, 'rejected', tr.rejectedToast, reason);
+                        setGuideToReject(null);
+                    }}
+                />
+            )}
 
             {/* Toast */}
             {toast && (
