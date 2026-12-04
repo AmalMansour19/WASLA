@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import {
     CalendarDays,
@@ -26,7 +27,7 @@ import GuideTripCard from '../components/GuideTripCard.jsx';
 // MOCK TRIPS
 // ==========================================
 
-const MOCK_TRIPS = [
+export const MOCK_TRIPS = [
     {
         id: 'trip-cairo',
         title: 'Cairo Historical Tour',
@@ -247,6 +248,25 @@ function GuideTripsPage() {
     const [trips, setTrips] = useState(MOCK_TRIPS);
     const [activeTab, setActiveTab] = useState('upcoming');
     const [selectedTrip, setSelectedTrip] = useState(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+useEffect(() => {
+    const tripId = searchParams.get('trip');
+
+    if (!tripId) return;
+
+    const trip = trips.find(
+        (item) => String(item.id) === tripId
+    );
+
+    if (trip) {
+        setActiveTab(
+            trip.status === 'completed' ? 'completed' : 'upcoming'
+        );
+
+        setSelectedTrip(trip);
+    }
+}, [searchParams, trips]);
 
     const [favorites, setFavorites] = useState([]);
 
@@ -256,6 +276,7 @@ function GuideTripsPage() {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingTrip, setEditingTrip] = useState(null);
     const [formData, setFormData] = useState(EMPTY_FORM);
+
 
     // ==========================================
     // TRANSLATIONS
@@ -384,6 +405,16 @@ function GuideTripsPage() {
                 : [...current, tripId]
         );
     }
+
+    function closeTripDetails() {
+    setSelectedTrip(null);
+
+    setSearchParams((current) => {
+        const params = new URLSearchParams(current);
+        params.delete('trip');
+        return params;
+    }, { replace: true });
+}
 
     // ==========================================
     // ADD / EDIT TRIP
@@ -1002,7 +1033,7 @@ function GuideTripsPage() {
 
                             <button
                                 type="button"
-                                onClick={() => setSelectedTrip(null)}
+                                onClick={closeTripDetails}
                                 aria-label={copy.close}
                                 className="absolute end-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-slate-950/50 text-white backdrop-blur"
                             >
@@ -1068,7 +1099,7 @@ function GuideTripsPage() {
                             <div className="flex gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setSelectedTrip(null)}
+                                    onClick={closeTripDetails}
                                     className="flex-1 rounded-xl border border-[var(--wasla-border)] px-4 py-3 text-sm font-bold text-[var(--wasla-text)]"
                                 >
                                     {copy.close}
@@ -1078,7 +1109,7 @@ function GuideTripsPage() {
                                     type="button"
                                     onClick={() => {
                                         const trip = selectedTrip;
-                                        setSelectedTrip(null);
+                                        closeTripDetails();
                                         openEditForm(trip);
                                     }}
                                     className="flex-1 rounded-xl bg-[var(--wasla-primary)] px-4 py-3 text-sm font-bold text-white"
