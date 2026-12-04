@@ -49,7 +49,7 @@ import MyReviewsPage from "../features/reviews/pages/MyReviewsPage.jsx";
 
 // Guide
 import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
-
+import GuideBookingsPage from "../features/guide/pages/GuideBookingsPage.jsx";
 const router = createBrowserRouter([
   // Authentication Layout
   {
@@ -150,12 +150,7 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/guide/bookings",
-                element: (
-                  <DashboardPlaceholder
-                    title="Booking Requests"
-                    titleAr="طلبات الحجز"
-                  />
-                ),
+                element: <GuideBookingsPage />,
               },
               {
                 path: "dashboard/guide/trips",
