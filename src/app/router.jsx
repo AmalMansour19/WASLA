@@ -31,6 +31,7 @@ import DashboardRedirect from "./guards/DashboardRedirect.jsx";
 // Dashboard Overview Pages
 import TouristDashboardPage from "../features/tourist/pages/TouristDashboardPage.jsx";
 import GuideDashboardPage from "../features/guide/pages/GuideDashboardPage.jsx";
+import GuideTripsPage from "../features/guide/pages/GuideTripsPage.jsx";
 import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
 import AdminPlacesPage from "../features/admin/pages/AdminPlacesPage.jsx";
 import AdminPackagesPage from "../features/admin/pages/AdminPackagesPage.jsx";
@@ -157,10 +158,11 @@ const router = createBrowserRouter([
                 ),
               },
               {
+              
+                
                 path: "dashboard/guide/trips",
-                element: (
-                  <DashboardPlaceholder title="My Trips" titleAr="رحلاتي" />
-                ),
+ 
+                element: <GuideTripsPage />,
               },
             ],
           },
