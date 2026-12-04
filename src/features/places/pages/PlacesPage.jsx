@@ -1,19 +1,19 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import placesData from "../../../data/places-with-images.json";
 
 import { getDestinationMeta } from "../data/mockDestinationMeta.js";
 import { getCategoryLabel } from "../utils/categoryTranslations.js";
-import { getFavorites, addFavorite, removeFavorite } from "../services/favoritesService.js";
-
-import { getPlaceImage } from "../../../services/imageService.js";
+import {
+  getFavorites,
+  addFavorite,
+  removeFavorite,
+} from "../services/favoritesService.js";
 
 import { useAuth } from "../../../app/contexts/AuthContext.jsx";
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
-
-
 
 /* ========================================
    Constants
@@ -67,14 +67,14 @@ const LABEL_CLASS =
 ======================================== */
 
 const getPlaceName = (place, language) =>
-    language === "ar"
-        ? place.nameAr || place.nameEn || ""
-        : place.nameEn || place.nameAr || "";
+  language === "ar"
+    ? place.nameAr || place.nameEn || ""
+    : place.nameEn || place.nameAr || "";
 
 const getPlaceDescription = (place, language) =>
-    language === "ar"
-        ? place.descriptionAr || place.descriptionEn || ""
-        : place.descriptionEn || place.descriptionAr || "";
+  language === "ar"
+    ? place.descriptionAr || place.descriptionEn || ""
+    : place.descriptionEn || place.descriptionAr || "";
 
 /* ========================================
    Icon Component
@@ -312,19 +312,46 @@ const DestinationCard = ({
   isFavorite,
   onFavorite,
   onViewDetails,
+  language = "en",
 }) => {
+  const isArabic = language === "ar";
   const imageSource = place.imageLicense || place.imageSource;
+
+  const labels = isArabic
+    ? {
+        destination: "وجهة سياحية",
+        entryPrice: "سعر الدخول",
+        reviews: "التقييمات",
+        review: "تقييم",
+        viewDetails: "عرض التفاصيل",
+        viewMap: "عرض الخريطة",
+        addFavorite: "إضافة للمفضلة",
+        removeFavorite: "إزالة من المفضلة",
+      }
+    : {
+        destination: "Destination",
+        entryPrice: "Entry Price",
+        reviews: "Reviews",
+        review: "reviews",
+        viewDetails: "View Details",
+        viewMap: "View Map",
+        addFavorite: "Add to favorites",
+        removeFavorite: "Remove from favorites",
+      };
+
+  const name = getPlaceName(place, language);
+  const description = getPlaceDescription(place, language);
 
   return (
     <article
       data-place-card
+      dir={isArabic ? "rtl" : "ltr"}
       className="group flex h-full translate-y-5 flex-col overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white opacity-0 shadow-[0_5px_20px_rgba(24,59,86,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#F5C3A4] hover:shadow-[0_14px_35px_rgba(24,59,86,0.13)]"
     >
-      {/* Image */}
       <div className="relative h-56 overflow-hidden bg-[#E8EDF2]">
         <img
           src={place.imageUrl}
-          alt={place.nameAr || place.nameEn}
+          alt={name}
           loading="lazy"
           className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
           onError={(event) => {
@@ -337,7 +364,9 @@ const DestinationCard = ({
         <button
           type="button"
           onClick={() => onFavorite(place.id)}
-          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+          aria-label={
+            isFavorite ? labels.removeFavorite : labels.addFavorite
+          }
           className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-lg backdrop-blur-sm transition duration-300 hover:scale-110 ${
             isFavorite
               ? "text-[#F47C36]"
@@ -351,7 +380,7 @@ const DestinationCard = ({
         </button>
 
         <span className="absolute left-4 top-4 rounded-full bg-[#F47C36] px-3 py-1.5 text-[11px] font-bold capitalize text-white shadow-md">
-          {place.category?.replaceAll("_", " ") || "Destination"}
+          {getCategoryLabel(place.category, language) || labels.destination}
         </span>
 
         <div className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#102B40]/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
@@ -368,28 +397,21 @@ const DestinationCard = ({
         </div>
       </div>
 
-      {/* Content */}
       <div className="flex flex-1 flex-col p-5">
-        <h2 className="mb-1 text-lg font-extrabold text-[#183B56] transition-colors group-hover:text-[#E66C2E]">
-          {place.nameAr || place.nameEn}
+        <h2 className="mb-2 text-lg font-extrabold text-[#183B56] transition-colors group-hover:text-[#E66C2E]">
+          {name}
         </h2>
 
-        {place.nameEn && place.nameEn !== place.nameAr && (
-          <p className="mb-2 text-xs font-medium text-[#8996A4]">
-            {place.nameEn}
-          </p>
-        )}
-
-        {place.descriptionAr && (
+        {description && (
           <p className="mb-4 line-clamp-2 min-h-10 text-sm leading-6 text-[#6F7E8D]">
-            {place.descriptionAr}
+            {description}
           </p>
         )}
 
         <div className="mb-5 mt-auto flex items-center justify-between gap-2 border-t border-[#EDF0F3] pt-4">
           <div>
             <p className="mb-1 text-[11px] font-medium text-[#8996A4]">
-              Entry Price
+              {labels.entryPrice}
             </p>
 
             <p className="inline-flex items-center gap-1 text-base font-extrabold text-[#E66C2E]">
@@ -400,24 +422,25 @@ const DestinationCard = ({
 
           <div className="text-right">
             <p className="mb-1 text-[11px] font-medium text-[#8996A4]">
-              Reviews
+              {labels.reviews}
             </p>
 
             <p className="text-sm font-bold text-[#183B56]">
               {meta.reviewsCount}{" "}
-              <span className="font-normal text-[#8996A4]">reviews</span>
+              <span className="font-normal text-[#8996A4]">
+                {labels.review}
+              </span>
             </p>
           </div>
         </div>
 
-        {/* Actions */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => onViewDetails(place.id)}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F47C36] px-3 py-3 text-xs font-extrabold text-white transition duration-300 hover:bg-[#D96322] hover:shadow-lg hover:shadow-orange-500/20 sm:text-sm"
           >
-            View Details
+            {labels.viewDetails}
             <Icon name="arrow" className="h-4 w-4" />
           </button>
 
@@ -431,7 +454,7 @@ const DestinationCard = ({
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD7E1] bg-white px-3 py-3 text-xs font-bold text-[#183B56] transition duration-300 hover:border-[#183B56] hover:bg-[#183B56] hover:text-white sm:text-sm"
           >
             <Icon name="map" className="h-4 w-4" />
-            View Map
+            {labels.viewMap}
             <Icon name="external" className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -480,6 +503,7 @@ const EmptyState = ({ onClear }) => (
     </button>
   </div>
 );
+
 /* ========================================
    Places Page
 ======================================== */
@@ -487,17 +511,10 @@ const EmptyState = ({ onClear }) => (
 const PlacesPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { language } = usePreferences();
   const [searchParams] = useSearchParams();
 
   const selectedGovernorate = searchParams.get("governorate") || "";
- 
-  useEffect(() => {
-    const selectedGovernorate = searchParams.get("governorate");
-
-    if (selectedGovernorate) {
-      setGovernorate(selectedGovernorate);
-    }
-  }, [searchParams]);
 
   /* ---------- Filters State ---------- */
 
@@ -507,6 +524,12 @@ const PlacesPage = () => {
   const [maxPrice, setMaxPrice] = useState("all");
   const [minRating, setMinRating] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    if (selectedGovernorate) {
+      setGovernorate(selectedGovernorate);
+    }
+  }, [selectedGovernorate]);
 
   /* ---------- Favorites State ---------- */
 
@@ -570,19 +593,19 @@ const PlacesPage = () => {
           place.imageUrl &&
           Number.isFinite(place.latitude) &&
           Number.isFinite(place.longitude) &&
-          (place.nameAr || place.nameEn),
+          (place.nameAr || place.nameEn)
       ),
-    [],
+    []
   );
 
   const governorates = useMemo(
     () =>
       [
         ...new Set(
-          validPlaces.map((place) => place.governorate).filter(Boolean),
+          validPlaces.map((place) => place.governorate).filter(Boolean)
         ),
       ].sort((a, b) => a.localeCompare(b, "ar")),
-    [validPlaces],
+    [validPlaces]
   );
 
   const categories = useMemo(
@@ -590,71 +613,87 @@ const PlacesPage = () => {
       [
         ...new Set(validPlaces.map((place) => place.category).filter(Boolean)),
       ].sort(),
-    [validPlaces],
+    [validPlaces]
   );
 
   /* ---------- Filtering ---------- */
 
- const filteredPlaces = useMemo(() => {
-  const searchText = search.trim().toLowerCase();
+  const filteredPlaces = useMemo(() => {
+    const searchText = search.trim().toLowerCase();
 
-  return validPlaces.filter((place) => {
-    const meta = getDestinationMeta(place.id);
+    return validPlaces.filter((place) => {
+      const meta = getDestinationMeta(place.id);
 
-    const searchableFields = [
-      place.nameAr,
-      place.nameEn,
-      place.descriptionAr,
-      place.descriptionEn,
-    ];
+      const searchableFields = [
+        place.nameAr,
+        place.nameEn,
+        place.descriptionAr,
+        place.descriptionEn,
+      ];
 
-    const matchesSearch =
-      !searchText ||
-      searchableFields.some((value) =>
-        value?.toLowerCase().includes(searchText),
+      const matchesSearch =
+        !searchText ||
+        searchableFields.some((value) =>
+          value?.toLowerCase().includes(searchText)
+        );
+
+      const matchesGovernorate =
+        governorate === "all" || place.governorate === governorate;
+
+      const matchesCategory =
+        category === "all" || place.category === category;
+
+      const matchesPrice = (() => {
+        if (maxPrice === "all") return true;
+
+        if (maxPrice.includes("-")) {
+          const [minimum, maximum] = maxPrice.split("-").map(Number);
+
+          return meta.price >= minimum && meta.price <= maximum;
+        }
+
+        return meta.price === Number(maxPrice);
+      })();
+
+      const matchesRating =
+        minRating === "all" || meta.rating >= Number(minRating);
+
+      return (
+        matchesSearch &&
+        matchesGovernorate &&
+        matchesCategory &&
+        matchesPrice &&
+        matchesRating
       );
+    });
+  }, [
+    validPlaces,
+    search,
+    governorate,
+    category,
+    maxPrice,
+    minRating,
+  ]);
 
-    const matchesGovernorate =
-      governorate === "all" || place.governorate === governorate;
-
-    const matchesCategory =
-      category === "all" || place.category === category;
-
-    const matchesPrice = (() => {
-      if (maxPrice === "all") return true;
-
-      if (maxPrice.includes("-")) {
-        const [minimum, maximum] = maxPrice.split("-").map(Number);
-
-        return meta.price >= minimum && meta.price <= maximum;
-      }
-
-      return meta.price === Number(maxPrice);
-    })();
-
-    const matchesRating =
-      minRating === "all" || meta.rating >= Number(minRating);
-
-    return (
-      matchesSearch &&
-      matchesGovernorate &&
-      matchesCategory &&
-      matchesPrice &&
-      matchesRating
-    );
-  });
-}, [
-  validPlaces,
-  search,
-  governorate,
-  category,
-  maxPrice,
-  minRating,
-]);
-
-  /* ---------- Card Scroll Animation ---------- */
+  /* ---------- Results Scroll ---------- */
 
   const cardsContainerRef = useRef(null);
+  const resultsRef = useRef(null);
+  const isFirstFilterRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstFilterRender.current) {
+      isFirstFilterRender.current = false;
+      return;
+    }
+
+    resultsRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [governorate, category, maxPrice, minRating]);
+
+  /* ---------- Card Scroll Animation ---------- */
 
   useEffect(() => {
     const cards =
@@ -664,7 +703,6 @@ const PlacesPage = () => {
 
     const timers = [];
 
-    // Reset cards before observing the current results.
     cards.forEach((card) => {
       card.classList.remove("opacity-100", "translate-y-0");
       card.classList.add("opacity-0", "translate-y-5");
@@ -676,7 +714,7 @@ const PlacesPage = () => {
           .filter((entry) => entry.isIntersecting)
           .sort((first, second) => {
             const position = first.target.compareDocumentPosition(
-              second.target,
+              second.target
             );
 
             return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
@@ -685,7 +723,6 @@ const PlacesPage = () => {
         visibleCards.forEach((entry, index) => {
           const timer = setTimeout(() => {
             entry.target.classList.remove("opacity-0", "translate-y-5");
-
             entry.target.classList.add("opacity-100", "translate-y-0");
           }, index * 70);
 
@@ -696,7 +733,7 @@ const PlacesPage = () => {
       {
         threshold: 0.1,
         rootMargin: "0px 0px -10px 0px",
-      },
+      }
     );
 
     cards.forEach((card) => observer.observe(card));
@@ -742,19 +779,20 @@ const PlacesPage = () => {
   };
 
   /* ========================================
-       Render
-    ======================================== */
+     Render
+  ======================================== */
 
   return (
     <main className="min-h-screen bg-[#F7F8FA] pb-16 text-[#183B56]">
       {/* Hero Section */}
+
       <section
         className="relative isolate overflow-hidden bg-[#102B40]"
         style={{
           backgroundImage: `
-                        linear-gradient(90deg, rgba(9,28,43,0.94) 0%, rgba(9,28,43,0.76) 48%, rgba(9,28,43,0.22) 100%),
-                        url('${placesData[0]?.imageUrl || ""}')
-                    `,
+            linear-gradient(90deg, rgba(9,28,43,0.94) 0%, rgba(9,28,43,0.76) 48%, rgba(9,28,43,0.22) 100%),
+            url('${placesData[0]?.imageUrl || ""}')
+          `,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -796,11 +834,13 @@ const PlacesPage = () => {
       </section>
 
       {/* Main Content */}
+
       <div
         id="destinations"
         className="mx-auto max-w-[1500px] px-4 pt-9 sm:px-6 lg:px-10"
       >
         {/* Mobile Filters Toggle */}
+
         <button
           type="button"
           onClick={() => setShowFilters((previous) => !previous)}
@@ -822,6 +862,7 @@ const PlacesPage = () => {
 
         <div className="grid items-start gap-7 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)]">
           {/* Filters Sidebar */}
+
           <aside
             className={`${
               showFilters ? "block" : "hidden"
@@ -862,10 +903,7 @@ const PlacesPage = () => {
                   onChange={setGovernorate}
                   placeholder="Select Governorate"
                   options={[
-                    {
-                      value: "all",
-                      label: "All Governorates",
-                    },
+                    { value: "all", label: "All Governorates" },
                     ...governorates.map((item) => ({
                       value: item,
                       label: item,
@@ -880,10 +918,7 @@ const PlacesPage = () => {
                   onChange={setCategory}
                   placeholder="Select Category"
                   options={[
-                    {
-                      value: "all",
-                      label: "All Categories",
-                    },
+                    { value: "all", label: "All Categories" },
                     ...categories.map((item) => ({
                       value: item,
                       label: item.replaceAll("_", " "),
@@ -914,7 +949,6 @@ const PlacesPage = () => {
                 />
               </FilterField>
 
-              {/* Reset Filters */}
               <div className="border-t border-[#E8EDF2] pt-5">
                 <button
                   type="button"
@@ -937,7 +971,11 @@ const PlacesPage = () => {
           </aside>
 
           {/* Results */}
-          <section className="min-w-0">
+
+          <section
+            ref={resultsRef}
+            className="min-w-0 scroll-mt-24"
+          >
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="h-8 w-1.5 rounded-full bg-[#F47C36]" />
@@ -964,6 +1002,7 @@ const PlacesPage = () => {
             </div>
 
             {/* Destination Cards */}
+
             {filteredPlaces.length > 0 ? (
               <div
                 ref={cardsContainerRef}
@@ -976,7 +1015,10 @@ const PlacesPage = () => {
                     meta={getDestinationMeta(place.id)}
                     isFavorite={favorites.includes(place.id)}
                     onFavorite={handleFavorite}
-                    onViewDetails={(placeId) => navigate(`/places/${placeId}`)}
+                    onViewDetails={(placeId) =>
+                      navigate(`/places/${placeId}`)
+                    }
+                    language={language}
                   />
                 ))}
               </div>
@@ -987,6 +1029,7 @@ const PlacesPage = () => {
         </div>
 
         {/* Data Disclaimer */}
+
         <p className="mt-10 border-t border-[#E5EAF0] pt-5 text-xs leading-6 text-[#8996A4]">
           Destination information is provided by the WASLA local dataset. Prices
           and ratings are mock data for demonstration purposes. Image credits
