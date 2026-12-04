@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Search, UserCheck, UserX, Users, X } from 'lucide-react';
+import { Check, Search, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
 
+import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
-import UserTable, { DisableUserDialog, UserDetailsPanel } from '../components/UserTable.jsx';
+import UserTable, {
+    AddUserDialog,
+    DisableUserDialog,
+    RoleChangeDialog,
+    UserDetailsPanel,
+} from '../components/UserTable.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Mock data (no backend yet)                                         */
@@ -40,6 +46,9 @@ const text = {
         of: 'of',
         users: 'users',
         clear: 'Clear filters',
+        addUser: 'Add User',
+        addedToast: 'User added',
+        roleChangedToast: 'Account type updated',
         enabledToast: 'Account enabled',
         disabledToast: 'Account disabled',
         dismiss: 'Dismiss',
@@ -60,6 +69,9 @@ const text = {
         of: 'من',
         users: 'مستخدم',
         clear: 'مسح الفلاتر',
+        addUser: 'إضافة مستخدم',
+        addedToast: 'تمت إضافة المستخدم',
+        roleChangedToast: 'تم تحديث نوع الحساب',
         enabledToast: 'تم تفعيل الحساب',
         disabledToast: 'تم تعطيل الحساب',
         dismiss: 'إغلاق',
@@ -72,6 +84,7 @@ const text = {
 
 function AdminUsersPage() {
     const { language } = usePreferences();
+    const { user: currentUser } = useAuth();
     const tr = text[language] ?? text.en;
 
     const [users, setUsers] = useState(initialUsers);
@@ -82,6 +95,8 @@ function AdminUsersPage() {
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState(null);
     const [userToDisable, setUserToDisable] = useState(null);
+    const [showAddUser, setShowAddUser] = useState(false);
+    const [roleChange, setRoleChange] = useState(null);
 
     // Fake loading so the skeleton shows. Remove this when real data comes from an API.
     useEffect(() => {
@@ -131,6 +146,57 @@ function AdminUsersPage() {
 
     const selectedUser = users.find((user) => user.id === selectedId) ?? null;
 
+    /* ---------- Roles ---------- */
+
+    const adminCount = users.filter((user) => user.role === 'admin').length;
+
+    const isCurrentUser = (user) =>
+        Boolean(currentUser?.email) && user.email.toLowerCase() === currentUser.email.toLowerCase();
+
+    // Why the account type of this user can't be changed (or null if it can)
+    const getRoleLock = (user) => {
+        if (isCurrentUser(user)) return 'self';
+        if (user.role === 'admin' && adminCount <= 1) return 'lastAdmin';
+        return null;
+    };
+
+    const applyRole = (id, role) => {
+        setUsers((current) => current.map((user) => (user.id === id ? { ...user, role } : user)));
+        setToast(tr.roleChangedToast);
+    };
+
+    // Granting or removing admin access asks for confirmation first
+    const requestRoleChange = (user, role) => {
+        if (role === user.role || getRoleLock(user)) return;
+
+        if (role === 'admin' || user.role === 'admin') {
+            setRoleChange({ user, role });
+            return;
+        }
+
+        applyRole(user.id, role);
+    };
+
+    // Demo only: the new user appears in the list but can't log in until there is a backend
+    const addUser = ({ name, email, role }) => {
+        setUsers((current) => [
+            {
+                id: `u-${Date.now()}`,
+                name,
+                nameAr: name,
+                email,
+                role,
+                status: 'active',
+                joinedAt: new Date().toISOString().slice(0, 10),
+                lastActive: null,
+                bookings: 0,
+            },
+            ...current,
+        ]);
+        setShowAddUser(false);
+        setToast(tr.addedToast);
+    };
+
     // Disabling asks for confirmation first, enabling is immediate
     const requestToggle = (user) => {
         if (user.role === 'admin') return;
@@ -167,10 +233,21 @@ function AdminUsersPage() {
     return (
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
             {/* Header */}
-            <header>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#F47C36]">{tr.eyebrow}</p>
-                <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">{tr.title}</h1>
-                <p className="mt-2 max-w-2xl text-[var(--wasla-muted)]">{tr.subtitle}</p>
+            <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#F47C36]">{tr.eyebrow}</p>
+                    <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">{tr.title}</h1>
+                    <p className="mt-2 max-w-2xl text-[var(--wasla-muted)]">{tr.subtitle}</p>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setShowAddUser(true)}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F47C36] px-6 py-3 font-bold text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-[#D96322]"
+                >
+                    <UserPlus size={18} />
+                    {tr.addUser}
+                </button>
             </header>
 
             {/* Stats */}
@@ -250,8 +327,30 @@ function AdminUsersPage() {
             {selectedUser && (
                 <UserDetailsPanel
                     user={selectedUser}
+                    roleLock={getRoleLock(selectedUser)}
                     onClose={() => setSelectedId(null)}
                     onToggleStatus={requestToggle}
+                    onChangeRole={requestRoleChange}
+                />
+            )}
+
+            {showAddUser && (
+                <AddUserDialog
+                    existingEmails={users.map((user) => user.email.toLowerCase())}
+                    onCancel={() => setShowAddUser(false)}
+                    onSave={addUser}
+                />
+            )}
+
+            {roleChange && (
+                <RoleChangeDialog
+                    user={roleChange.user}
+                    newRole={roleChange.role}
+                    onCancel={() => setRoleChange(null)}
+                    onConfirm={() => {
+                        applyRole(roleChange.user.id, roleChange.role);
+                        setRoleChange(null);
+                    }}
                 />
             )}
 

@@ -1,7 +1,6 @@
 import '../packages.css';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import {
   Search,
   Headphones,
@@ -12,6 +11,7 @@ import {
   Star,
   Heart,
 } from 'lucide-react';
+import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import {
   CoverImage,
@@ -25,6 +25,7 @@ function PackageCard({ pkg, isArabic }) {
   const [liked, setLiked] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const name = isArabic ? pkg.nameAr : pkg.nameEn;
 
   const handleLike = () => {
     if (!user) {
@@ -33,10 +34,9 @@ function PackageCard({ pkg, isArabic }) {
     }
     setLiked(!liked);
   };
-  const name = isArabic ? pkg.nameAr : pkg.nameEn;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl bg-[var(--pk-card)] text-[var(--wasla-text)] shadow-md ring-1 ring-[var(--pk-border)] transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-2 hover:ring-[var(--wasla-accent)]">
+    <article className="group flex flex-col overflow-hidden rounded-2xl bg-[var(--wasla-surface)] text-[var(--wasla-text)] shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl">
       <div className="relative h-52 overflow-hidden bg-gradient-to-br from-amber-700 to-amber-300">
         <CoverImage gov={pkg.gov} alt={name} image={pkg.image} credit={pkg.imageCredit} />
 
@@ -62,7 +62,7 @@ function PackageCard({ pkg, isArabic }) {
           {name}
         </h3>
 
-        <div className="mb-3 flex flex-wrap items-center gap-4 text-sm text-[var(--pk-muted)]">
+        <div className="mb-3 flex flex-wrap items-center gap-4 text-sm text-[var(--wasla-text-secondary)]">
           <span className="flex items-center gap-1">
             <CalendarDays size={15} className="text-[var(--wasla-accent)]" />
             {daysLabel(pkg.days, isArabic)}
@@ -76,10 +76,10 @@ function PackageCard({ pkg, isArabic }) {
         <p className="mb-5 flex items-center gap-1 text-sm">
           <Star size={15} className="fill-[var(--wasla-accent)] text-[var(--wasla-accent)]" />
           <span className="font-bold">{pkg.rating}</span>
-          <span className="text-[var(--pk-muted)]">({reviewsLabel(pkg.reviews)})</span>
+          <span className="text-[var(--wasla-muted)]">({reviewsLabel(pkg.reviews)})</span>
         </p>
 
-        <div className="mt-auto flex items-center justify-between border-t border-dashed border-[var(--pk-border)] pt-4">
+        <div className="mt-auto flex items-center justify-between border-t border-dashed border-[var(--wasla-border)] pt-4">
           <p className="text-xl font-extrabold">
             {isArabic ? `${pkg.price.toLocaleString()} جنيه` : `EGP ${pkg.price.toLocaleString()}`}
           </p>
@@ -118,9 +118,6 @@ const sortOptions = [
   { key: 'rating', en: 'Top Rated', ar: 'الأعلى تقييماً' },
 ];
 
-const selectClass =
-  'h-10 rounded-full bg-[var(--pk-card)] px-4 text-sm font-bold text-[var(--wasla-text)] ring-1 ring-[var(--pk-border)] outline-none';
-
 function PackagesPage() {
   const { language } = usePreferences();
   const isArabic = language === 'ar';
@@ -158,6 +155,7 @@ function PackagesPage() {
 
   return (
     <div className="packages-theme bg-[var(--wasla-background)] pb-16 text-[var(--wasla-text)]">
+      {/* Hero */}
       <section className="group relative min-h-[320px] overflow-hidden bg-amber-900">
         <CoverImage gov="giza" alt="Egypt" width={1600} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20" />
@@ -194,115 +192,137 @@ function PackagesPage() {
         </div>
       </section>
 
-      {/* Sticky filters + categories */}
-      <div className="sticky top-16 z-30 border-b border-[var(--pk-border)] bg-[var(--wasla-background)]">
-        <div className="mx-auto max-w-6xl px-4 py-4">
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {categories.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                onClick={() => {
-                  setCategory(c.key);
-                  setPage(1);
-                }}
-                className={`h-10 shrink-0 rounded-full px-5 text-sm font-bold transition ${
-                  category === c.key
-                    ? 'bg-[var(--wasla-accent)] text-white shadow'
-                    : 'bg-[var(--pk-card)] text-[var(--wasla-text)] ring-1 ring-[var(--pk-border)] hover:bg-[var(--pk-soft)]'
-                }`}
-              >
-                {isArabic ? c.ar : c.en}
-              </button>
+      {/* Categories + filters */}
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <div className="flex flex-wrap gap-3">
+          {categories.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => {
+                setCategory(c.key);
+                setPage(1);
+              }}
+              className={`rounded-full px-5 py-2 text-sm font-bold transition ${
+                category === c.key
+                  ? 'bg-[var(--wasla-accent)] text-white shadow'
+                  : 'bg-[var(--wasla-surface)] text-[var(--wasla-text)] shadow-sm hover:bg-[var(--wasla-accent-soft)]'
+              }`}
+            >
+              {isArabic ? c.ar : c.en}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <select
+            value={priceKey}
+            onChange={(e) => {
+              setPriceKey(e.target.value);
+              setPage(1);
+            }}
+            className="pk-select"
+          >
+            {priceRanges.map((r) => (
+              <option key={r.key} value={r.key}>
+                {isArabic ? r.ar : r.en}
+              </option>
             ))}
-          </div>
+          </select>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <select
-              value={priceKey}
-              onChange={(e) => {
-                setPriceKey(e.target.value);
-                setPage(1);
-              }}
-              className={selectClass}
-            >
-              {priceRanges.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {isArabic ? r.ar : r.en}
-                </option>
-              ))}
-            </select>
+          <select
+            value={durationKey}
+            onChange={(e) => {
+              setDurationKey(e.target.value);
+              setPage(1);
+            }}
+            className="pk-select"
+          >
+            {durations.map((d) => (
+              <option key={d.key} value={d.key}>
+                {isArabic ? d.ar : d.en}
+              </option>
+            ))}
+          </select>
 
-            <select
-              value={durationKey}
-              onChange={(e) => {
-                setDurationKey(e.target.value);
-                setPage(1);
-              }}
-              className={selectClass}
-            >
-              {durations.map((d) => (
-                <option key={d.key} value={d.key}>
-                  {isArabic ? d.ar : d.en}
-                </option>
-              ))}
-            </select>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+            className="pk-select"
+          >
+            {sortOptions.map((s) => (
+              <option key={s.key} value={s.key}>
+                {isArabic ? s.ar : s.en}
+              </option>
+            ))}
+          </select>
 
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-              className={selectClass}
-            >
-              {sortOptions.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {isArabic ? s.ar : s.en}
-                </option>
-              ))}
-            </select>
-
-            <p className="ms-auto text-sm text-[var(--pk-muted)]">
-              {isArabic
-                ? `عرض ${visible.length} من ${filtered.length} باقة`
-                : `Showing ${visible.length} of ${filtered.length} packages`}
-            </p>
-          </div>
+          <p className="ms-auto text-sm text-[var(--wasla-muted)]">
+            {isArabic
+              ? `عرض ${visible.length} من ${filtered.length} باقة`
+              : `Showing ${visible.length} of ${filtered.length} packages`}
+          </p>
         </div>
       </div>
 
-      <div className="h-8" />
-
+      {/* Cards */}
       <section className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((p) => (
           <PackageCard key={p.id} pkg={p} isArabic={isArabic} />
         ))}
         {visible.length === 0 && (
-          <p className="col-span-full py-10 text-center text-[var(--pk-muted)]">
+          <p className="col-span-full py-10 text-center text-[var(--wasla-muted)]">
             {isArabic ? 'مفيش باقات مطابقة.' : 'No packages found.'}
           </p>
         )}
       </section>
 
+      {/* Pagination */}
       {totalPages > 1 && (
         <div className="mt-10 flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => setPage(Math.max(1, current - 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--pk-card)] ring-1 ring-[var(--pk-border)] hover:bg-[var(--pk-soft)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wasla-surface)] shadow-sm hover:bg-[var(--wasla-accent-soft)]"
+          >
+            <ChevronLeft size={18} />
+          </button>
+
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setPage(n)}
+              className={`h-9 w-9 rounded-full text-sm font-bold ${
+                n === current
+                  ? 'bg-[var(--wasla-accent)] text-white'
+                  : 'bg-[var(--wasla-surface)] shadow-sm hover:bg-[var(--wasla-accent-soft)]'
+              }`}
+            >
+              {n}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setPage(Math.min(totalPages, current + 1))}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wasla-surface)] shadow-sm hover:bg-[var(--wasla-accent-soft)]"
           >
           <ChevronLeft size={18} />
            </button>
         </div>
       )}
 
-      <section className="mx-auto mt-12 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--pk-soft)] px-6 py-5 ring-1 ring-[var(--pk-border)]">
+      {/* Need help */}
+      <section className="mx-auto mt-12 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--wasla-accent-soft)] px-6 py-5">
         <div className="flex items-center gap-4">
           <Headphones size={36} className="text-[var(--wasla-accent)]" />
           <div>
             <p className="font-bold">{isArabic ? 'محتاجة مساعدة؟' : 'Need Help?'}</p>
-            <p className="text-sm text-[var(--pk-muted)]">
+            <p className="text-sm text-[var(--wasla-text-secondary)]">
               {isArabic ? 'فريقنا موجود عشان يساعدك!' : 'Our team is here to assist you!'}
             </p>
           </div>

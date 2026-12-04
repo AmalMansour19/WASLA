@@ -51,17 +51,50 @@ const ReviewCard = memo(function ReviewCard({
 
   return (
     <article
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border p-5 backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#FF8A32]/50 hover:shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-6"
+      className="
+        group relative flex min-w-0 flex-col overflow-hidden
+        rounded-[26px] border p-5 backdrop-blur-xl
+        transition-[transform,border-color,box-shadow]
+        duration-500
+        [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]
+        hover:-translate-y-1
+        hover:border-[#FF8A32]/50
+        hover:shadow-[0_18px_40px_rgba(0,0,0,0.18)]
+        motion-reduce:transition-none
+        sm:p-6
+      "
       style={cardStyle}
       dir={isArabic ? "rtl" : "ltr"}
     >
       {/* Top Accent */}
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F47C36] via-[#FFAB65] to-transparent opacity-80" />
+      <div
+        className="
+          absolute inset-x-0 top-0 h-1
+          origin-left scale-x-75
+          bg-gradient-to-r from-[#F47C36] via-[#FFAB65] to-transparent
+          opacity-60
+          transition-all duration-700
+          [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]
+          group-hover:scale-x-100 group-hover:opacity-100
+          motion-reduce:transition-none
+        "
+      />
 
       {/* Card Header */}
       <div className="mb-5 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#FF8A32]/20 bg-[#FF8A32]/10 text-[#FF9A4D]">
+          <span
+            className="
+              flex h-12 w-12 shrink-0 items-center justify-center
+              rounded-2xl border border-[#FF8A32]/20
+              bg-[#FF8A32]/10 text-[#FF9A4D]
+              transition-all duration-700
+              group-hover:border-[#FF8A32]/40
+              group-hover:bg-[#FF8A32]/15
+              group-hover:-translate-y-0.5
+              motion-reduce:transition-none
+            "
+          >
             {isGuide ? (
               <UserRound size={22} />
             ) : (
@@ -91,7 +124,17 @@ const ReviewCard = memo(function ReviewCard({
           </div>
         </div>
 
-        <span className="flex shrink-0 items-center gap-1 rounded-xl border border-[#FF8A32]/20 bg-[#FF8A32]/10 px-2.5 py-1.5 text-sm font-extrabold text-[#FF9A4D]">
+        <span
+          className="
+            flex shrink-0 items-center gap-1 rounded-xl
+            border border-[#FF8A32]/20 bg-[#FF8A32]/10
+            px-2.5 py-1.5 text-sm font-extrabold text-[#FF9A4D]
+            transition-all duration-500
+            group-hover:border-[#FF8A32]/40
+            group-hover:bg-[#FF8A32]/15
+            motion-reduce:transition-none
+          "
+        >
           <Star size={14} fill="currentColor" />
           {review.rating}
         </span>
@@ -109,7 +152,7 @@ const ReviewCard = memo(function ReviewCard({
             fill={index < review.rating ? "currentColor" : "none"}
             className={
               index < review.rating
-                ? "text-[#FFAD42]"
+                ? "text-[#FFAD42] transition-transform duration-500 group-hover:scale-110 motion-reduce:transition-none"
                 : isDark
                   ? "text-slate-600"
                   : "text-slate-300"
