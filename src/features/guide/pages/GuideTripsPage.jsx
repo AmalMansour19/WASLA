@@ -480,21 +480,23 @@ function GuideTripsPage() {
         setFormData(EMPTY_FORM);
     }
 
-    function handleDeleteTrip(tripId) {
-        if (!window.confirm(copy.confirmDelete)) return;
+    function handleDeleteTrip(trip) {
+    if (!window.confirm(copy.confirmDelete)) return;
 
-        setTrips((current) =>
-            current.filter((trip) => trip.id !== tripId)
-        );
+    const tripId = trip.id;
 
-        setFavorites((current) =>
-            current.filter((id) => id !== tripId)
-        );
+    setTrips((current) =>
+        current.filter((item) => item.id !== tripId)
+    );
 
-        if (selectedTrip?.id === tripId) {
-            setSelectedTrip(null);
-        }
+    setFavorites((current) =>
+        current.filter((id) => id !== tripId)
+    );
+
+    if (selectedTrip?.id === tripId) {
+        setSelectedTrip(null);
     }
+}
 
     // ==========================================
     // STAT CARD
@@ -837,32 +839,62 @@ function GuideTripsPage() {
                 )}
             </section>
 
-            {/* ADD / EDIT MODAL */}
+                      {/* ADD / EDIT MODAL */}
 
             {isFormOpen && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-sm">
                     <form
                         onSubmit={handleSaveTrip}
-                        className="my-auto w-full max-w-xl space-y-4 rounded-3xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-6 shadow-2xl"
+                       className="my-auto w-full max-w-2xl space-y-5 rounded-3xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-6 shadow-2xl sm:p-8"
                     >
-                        <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-xl font-extrabold text-[var(--wasla-text)]">
-                                {editingTrip
-                                    ? copy.editTrip
-                                    : copy.addTrip}
-                            </h3>
+                        {/* HEADER */}
 
-                            <button
-                                type="button"
-                                onClick={() => setIsFormOpen(false)}
-                                aria-label={copy.close}
-                                className="rounded-full p-2 text-[var(--wasla-muted)] hover:bg-[var(--wasla-surface-alt)]"
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
+                        <div className="relative overflow-hidden rounded-2xl bg-[var(--wasla-primary-dark)] p-5 sm:p-6">
+    <div className="absolute -end-8 -top-10 h-32 w-32 rounded-full bg-white/5" />
+    <div className="absolute -bottom-12 start-20 h-32 w-32 rounded-full bg-white/5" />
 
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="relative flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/15 text-orange-200">
+                {editingTrip ? <Pencil size={23} /> : <Plus size={23} />}
+            </div>
+
+            <div className="min-w-0">
+                <p className="mb-1 text-xs font-bold tracking-wider text-orange-200">
+                    {isArabic ? 'إدارة الرحلات' : 'TRIP MANAGEMENT'}
+                </p>
+
+                <h3 className="text-xl font-extrabold text-white sm:text-2xl">
+                    {editingTrip ? copy.editTrip : copy.addTrip}
+                </h3>
+
+                <p className="mt-1 text-xs text-white/70">
+                    {editingTrip
+                        ? isArabic
+                            ? 'حدّث بيانات رحلتك بسهولة'
+                            : 'Update your trip information'
+                        : isArabic
+                            ? 'أضف رحلة جديدة وشاركها مع السياح'
+                            : 'Create a new trip and share it with tourists'}
+                </p>
+            </div>
+        </div>
+
+        <button
+            type="button"
+            onClick={() => setIsFormOpen(false)}
+            aria-label={copy.close}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+        >
+            <X size={19} />
+        </button>
+    </div>
+</div>
+
+                        {/* FORM FIELDS */}
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
                             <FormField label={copy.tripName} required>
                                 <input
                                     required
@@ -873,7 +905,7 @@ function GuideTripsPage() {
                                             title: event.target.value,
                                         })
                                     }
-                                    className="form-input"
+                                    className="form-input w-full min-w-0"
                                 />
                             </FormField>
 
@@ -887,7 +919,7 @@ function GuideTripsPage() {
                                             location: event.target.value,
                                         })
                                     }
-                                    className="form-input"
+                                    className="form-input w-full min-w-0"
                                 />
                             </FormField>
 
@@ -902,7 +934,7 @@ function GuideTripsPage() {
                                             date: event.target.value,
                                         })
                                     }
-                                    className="form-input"
+                                    className="form-input w-full min-w-0"
                                 />
                             </FormField>
 
@@ -917,7 +949,7 @@ function GuideTripsPage() {
                                             tourists: event.target.value,
                                         })
                                     }
-                                    className="form-input"
+                                    className="form-input w-full min-w-0"
                                 />
                             </FormField>
 
@@ -932,40 +964,50 @@ function GuideTripsPage() {
                                             duration: event.target.value,
                                         })
                                     }
-                                    className="form-input"
+                                    className="form-input w-full min-w-0"
                                 />
                             </FormField>
 
-                            <FormField label={copy.description}>
-                                <textarea
-                                    rows="3"
-                                    value={formData.description}
-                                    onChange={(event) =>
-                                        setFormData({
-                                            ...formData,
-                                            description: event.target.value,
-                                        })
-                                    }
-                                    className="form-input"
-                                />
-                            </FormField>
+                            {/* DESCRIPTION */}
+
+                            <div className="min-w-0 sm:col-span-2">
+                                <FormField label={copy.description}>
+                                    <textarea
+                                        rows="4"
+                                        value={formData.description}
+                                        onChange={(event) =>
+                                            setFormData({
+                                                ...formData,
+                                                description: event.target.value,
+                                            })
+                                        }
+                                        className="form-input w-full min-w-0 resize-none"
+                                    />
+                                </FormField>
+                            </div>
+
                         </div>
 
-                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        {/* ACTION BUTTONS */}
+
+                        <div className="flex flex-col-reverse gap-3 border-t border-[var(--wasla-border)] pt-5 sm:flex-row sm:justify-end">
+
                             <button
                                 type="button"
                                 onClick={() => setIsFormOpen(false)}
-                                className="rounded-xl border border-[var(--wasla-border)] px-5 py-3 text-sm font-bold text-[var(--wasla-text)]"
+                                className="rounded-xl border border-[var(--wasla-border)] px-6 py-3 text-sm font-bold text-[var(--wasla-text)] transition hover:bg-[var(--wasla-surface-alt)]"
                             >
                                 {copy.cancel}
                             </button>
 
                             <button
                                 type="submit"
-                                className="rounded-xl bg-[var(--wasla-primary)] px-5 py-3 text-sm font-bold text-white hover:bg-[var(--wasla-primary-dark)]"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--wasla-primary)] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--wasla-primary-dark)] hover:shadow-md"
                             >
+                                <CheckCircle2 size={17} />
                                 {copy.saveTrip}
                             </button>
+
                         </div>
                     </form>
                 </div>
