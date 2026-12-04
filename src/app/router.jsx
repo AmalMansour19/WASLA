@@ -5,7 +5,7 @@ import AuthLayout from "../components/layout/AuthLayout.jsx";
 import DashboardLayout from "../components/layout/DashboardLayout.jsx";
 import DashboardPlaceholder from "../components/shared/DashboardPlaceholder.jsx";
 import TouristProfilePage from "../features/profile/pages/TouristProfilePage.jsx";
-
+import GuideBookingsPage from '../features/guide/pages/GuideBookingsPage.jsx';
 // Public Pages
 import HomePage from "../features/home/pages/HomePage.jsx";
 import PlacesPage from "../features/places/pages/PlacesPage.jsx";
@@ -148,14 +148,11 @@ const router = createBrowserRouter([
                 element: <GuideDashboardProfilePage />,
               },
               {
-                path: "dashboard/guide/bookings",
-                element: (
-                  <DashboardPlaceholder
-                    title="Booking Requests"
-                    titleAr="طلبات الحجز"
-                  />
-                ),
+               
+               path: "dashboard/guide/bookings",
+                element: <GuideBookingsPage />,
               },
+              
               {
                 path: "dashboard/guide/trips",
                 element: (
