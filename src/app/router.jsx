@@ -1,3 +1,4 @@
+
 import { createBrowserRouter } from "react-router-dom";
 
 import MainLayout from "../components/layout/MainLayout.jsx";
@@ -28,21 +29,28 @@ import ProtectedRoute from "./guards/ProtectedRoute.jsx";
 import RoleRoute from "./guards/RoleRoute.jsx";
 import DashboardRedirect from "./guards/DashboardRedirect.jsx";
 
-// Dashboard Overview Pages
+// Dashboard Pages
 import TouristDashboardPage from "../features/tourist/pages/TouristDashboardPage.jsx";
 import GuideDashboardPage from "../features/guide/pages/GuideDashboardPage.jsx";
 import GuideTripsPage from "../features/guide/pages/GuideTripsPage.jsx";
 import AdminDashboardPage from "../features/admin/pages/AdminDashboardPage.jsx";
 import AdminPlacesPage from "../features/admin/pages/AdminPlacesPage.jsx";
 import AdminPackagesPage from "../features/admin/pages/AdminPackagesPage.jsx";
-
-// Tourist Dashboard
-import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.jsx";
-import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
-import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
-import BookingPage from "../features/bookings/pages/BookingPage.jsx";
 import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
 import AdminGuidesPage from "../features/admin/pages/AdminGuidesPage.jsx";
+
+// Tourist Bookings & Trips
+import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.jsx";
+import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
+import BookingPage from "../features/bookings/pages/BookingPage.jsx";
+
+// Tourist Favorites & Reviews
+import FavoritesPage from "../features/favorites/pages/FavoritesPage.jsx";
+import MyReviewsPage from "../features/reviews/pages/MyReviewsPage.jsx";
+
+// Guide
+import GuideDashboardProfilePage from "../features/guide/pages/GuideProfilePage.jsx";
+import GuideBookingsPage from "../features/guide/pages/GuideBookingsPage.jsx";
 const router = createBrowserRouter([
   // Authentication Layout
   {
@@ -78,10 +86,7 @@ const router = createBrowserRouter([
       { path: "about", element: <AboutPage /> },
       { path: "contact", element: <ContactPage /> },
       { path: "*", element: <NotFoundPage /> },
-
-      
     ],
-    
   },
 
   // Dashboard Routes
@@ -118,15 +123,11 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/tourist/favorites",
-                element: (
-                  <DashboardPlaceholder title="Favorites" titleAr="المفضلة" />
-                ),
+                element: <FavoritesPage />,
               },
               {
                 path: "dashboard/tourist/reviews",
-                element: (
-                  <DashboardPlaceholder title="My Reviews" titleAr="تقييماتي" />
-                ),
+                element: <MyReviewsPage />,
               },
             ],
           },
@@ -150,12 +151,7 @@ const router = createBrowserRouter([
               },
               {
                 path: "dashboard/guide/bookings",
-                element: (
-                  <DashboardPlaceholder
-                    title="Booking Requests"
-                    titleAr="طلبات الحجز"
-                  />
-                ),
+                element: <GuideBookingsPage />,
               },
               {
               
