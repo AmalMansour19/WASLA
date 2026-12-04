@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Ban,
     CalendarDays,
@@ -8,6 +8,7 @@ import {
     SearchX,
     ShieldCheck,
     UserCheck,
+    UserPlus,
     X,
 } from 'lucide-react';
 
@@ -42,6 +43,30 @@ const text = {
         confirmTitle: 'Disable this account?',
         confirmText: "can't log in until you enable the account again.",
         confirmAction: 'Yes, disable',
+        addTitle: 'Add a new user',
+        addSubtitle: 'Create an account and choose what the person can do.',
+        name: 'Full name',
+        namePlaceholder: 'e.g. Sara Ahmed',
+        emailPlaceholder: 'name@example.com',
+        roleHints: {
+            tourist: 'Browses places and books trips.',
+            guide: 'Offers tours and manages bookings.',
+            admin: 'Full access to manage users and guides.',
+        },
+        adminWarning: 'Admins can manage every user and guide. Only add people you trust.',
+        nameRequired: 'Please enter a name.',
+        emailInvalid: 'Please enter a valid email.',
+        emailExists: 'This email is already used.',
+        create: 'Add user',
+        changeRole: 'Change account type',
+        lockSelf: "You can't change your own account type.",
+        lockLastAdmin: 'This is the only admin. Make another admin first.',
+        promoteTitle: 'Make this user an Admin?',
+        promoteText: 'will get full access to manage users and guides.',
+        promoteAction: 'Yes, make admin',
+        demoteTitle: 'Remove admin access?',
+        demoteText: 'will lose access to the admin panel.',
+        demoteAction: 'Yes, remove access',
     },
     ar: {
         user: 'المستخدم',
@@ -67,6 +92,30 @@ const text = {
         confirmTitle: 'تعطيل هذا الحساب؟',
         confirmText: 'لن يتمكن من تسجيل الدخول حتى تفعّل حسابه مرة أخرى.',
         confirmAction: 'نعم، عطّل',
+        addTitle: 'إضافة مستخدم جديد',
+        addSubtitle: 'أنشئ حسابًا واختر ما يستطيع الشخص فعله.',
+        name: 'الاسم الكامل',
+        namePlaceholder: 'مثال: سارة أحمد',
+        emailPlaceholder: 'name@example.com',
+        roleHints: {
+            tourist: 'يتصفح الأماكن ويحجز الرحلات.',
+            guide: 'يقدّم جولات ويدير الحجوزات.',
+            admin: 'صلاحية كاملة لإدارة المستخدمين والمرشدين.',
+        },
+        adminWarning: 'يستطيع المدير إدارة كل المستخدمين والمرشدين. أضف من تثق بهم فقط.',
+        nameRequired: 'اكتب الاسم.',
+        emailInvalid: 'اكتب بريدًا إلكترونيًا صحيحًا.',
+        emailExists: 'هذا البريد مستخدم بالفعل.',
+        create: 'إضافة المستخدم',
+        changeRole: 'تغيير نوع الحساب',
+        lockSelf: 'لا يمكنك تغيير نوع حسابك أنت.',
+        lockLastAdmin: 'هذا هو المدير الوحيد. عيّن مديرًا آخر أولًا.',
+        promoteTitle: 'جعل هذا المستخدم مديرًا؟',
+        promoteText: 'سيحصل على صلاحية كاملة لإدارة المستخدمين والمرشدين.',
+        promoteAction: 'نعم، اجعله مديرًا',
+        demoteTitle: 'إزالة صلاحية المدير؟',
+        demoteText: 'سيفقد الوصول إلى لوحة الإدارة.',
+        demoteAction: 'نعم، أزل الصلاحية',
     },
 };
 
@@ -262,7 +311,7 @@ function Skeleton() {
 /*  Details panel (opens when a row is clicked)                        */
 /* ------------------------------------------------------------------ */
 
-export function UserDetailsPanel({ user, onClose, onToggleStatus }) {
+export function UserDetailsPanel({ user, roleLock, onClose, onToggleStatus, onChangeRole }) {
     const { language } = usePreferences();
     const tr = text[language] ?? text.en;
     const formatDate = useFormatDate();
@@ -325,7 +374,28 @@ export function UserDetailsPanel({ user, onClose, onToggleStatus }) {
                     </dl>
                 </div>
 
-                <div className="border-t border-[var(--wasla-border)] p-6">
+                <div className="space-y-4 border-t border-[var(--wasla-border)] p-6">
+                    <div>
+                        <label htmlFor="user-role" className="text-sm font-bold">{tr.changeRole}</label>
+                        <select
+                            id="user-role"
+                            value={user.role}
+                            disabled={Boolean(roleLock)}
+                            onChange={(event) => onChangeRole(user, event.target.value)}
+                            className="mt-2 h-12 w-full rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-background)] px-4 text-sm font-medium text-[var(--wasla-text)] outline-none transition focus:border-[#F47C36] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {Object.entries(tr.roles).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                            ))}
+                        </select>
+                        {roleLock && (
+                            <p className="mt-2 flex items-start gap-1.5 text-xs text-[var(--wasla-muted)]">
+                                <ShieldCheck size={14} className="mt-0.5 shrink-0" />
+                                {roleLock === 'self' ? tr.lockSelf : tr.lockLastAdmin}
+                            </p>
+                        )}
+                    </div>
+
                     <ToggleButton user={user} tr={tr} onToggleStatus={onToggleStatus} full />
                 </div>
             </aside>
@@ -395,6 +465,240 @@ export function DisableUserDialog({ user, onCancel, onConfirm }) {
                             className="rounded-xl bg-rose-600 px-4 py-3 font-bold text-white transition hover:bg-rose-700"
                         >
                             {tr.confirmAction}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Add user dialog                                                    */
+/* ------------------------------------------------------------------ */
+
+// Demo only: the new user is added to the list but cannot log in yet (no backend).
+export function AddUserDialog({ existingEmails, onCancel, onSave }) {
+    const { language } = usePreferences();
+    const tr = text[language] ?? text.en;
+    const closeRef = useModal(onCancel);
+
+    const [form, setForm] = useState({ name: '', email: '', role: 'tourist' });
+    const [errors, setErrors] = useState({});
+
+    const update = (field) => (event) => {
+        setForm((current) => ({ ...current, [field]: event.target.value }));
+        setErrors((current) => ({ ...current, [field]: undefined }));
+    };
+
+    const submit = (event) => {
+        event.preventDefault();
+
+        const name = form.name.trim();
+        const email = form.email.trim().toLowerCase();
+        const nextErrors = {};
+
+        if (!name) nextErrors.name = tr.nameRequired;
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = tr.emailInvalid;
+        else if (existingEmails.includes(email)) nextErrors.email = tr.emailExists;
+
+        if (Object.keys(nextErrors).length) {
+            setErrors(nextErrors);
+            return;
+        }
+
+        onSave({ name, email, role: form.role });
+    };
+
+    const inputClass = (field) =>
+        `mt-2 h-12 w-full rounded-xl border bg-[var(--wasla-background)] px-4 text-sm text-[var(--wasla-text)] outline-none transition placeholder:text-[var(--wasla-muted)] focus:border-[#F47C36] ${
+            errors[field] ? 'border-rose-500' : 'border-[var(--wasla-border)]'
+        }`;
+
+    return (
+        <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+            onClick={onCancel}
+        >
+            <form
+                role="dialog"
+                aria-modal="true"
+                aria-label={tr.addTitle}
+                noValidate
+                onSubmit={submit}
+                onClick={(event) => event.stopPropagation()}
+                className="wasla-admin-pop max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[var(--wasla-surface)] shadow-2xl"
+            >
+                <div className="h-1.5 bg-gradient-to-r from-[var(--wasla-primary)] to-[#F47C36]" />
+
+                <div className="p-8">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F47C36]/10 text-[#F47C36]">
+                                <UserPlus size={22} />
+                            </span>
+                            <div>
+                                <h2 className="text-xl font-extrabold">{tr.addTitle}</h2>
+                                <p className="mt-0.5 text-sm text-[var(--wasla-muted)]">{tr.addSubtitle}</p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            aria-label={tr.close}
+                            className="rounded-full p-1.5 text-[var(--wasla-muted)] transition hover:bg-[var(--wasla-background)]"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+
+                    <div className="mt-6 space-y-5">
+                        <div>
+                            <label htmlFor="new-user-name" className="text-sm font-bold">{tr.name}</label>
+                            <input
+                                ref={closeRef}
+                                id="new-user-name"
+                                value={form.name}
+                                onChange={update('name')}
+                                placeholder={tr.namePlaceholder}
+                                className={inputClass('name')}
+                            />
+                            {errors.name && <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">{errors.name}</p>}
+                        </div>
+
+                        <div>
+                            <label htmlFor="new-user-email" className="text-sm font-bold">{tr.email}</label>
+                            <input
+                                id="new-user-email"
+                                type="email"
+                                dir="ltr"
+                                value={form.email}
+                                onChange={update('email')}
+                                placeholder={tr.emailPlaceholder}
+                                className={`${inputClass('email')} text-start`}
+                            />
+                            {errors.email && <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">{errors.email}</p>}
+                        </div>
+
+                        <div>
+                            <span className="text-sm font-bold">{tr.role}</span>
+                            <div className="mt-2 space-y-2">
+                                {Object.entries(tr.roles).map(([value, label]) => (
+                                    <label
+                                        key={value}
+                                        className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                                            form.role === value
+                                                ? 'border-[#F47C36] bg-[#F47C36]/5'
+                                                : 'border-[var(--wasla-border)] hover:border-[var(--wasla-muted)]'
+                                        }`}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="new-user-role"
+                                            value={value}
+                                            checked={form.role === value}
+                                            onChange={update('role')}
+                                            className="mt-1 accent-[#F47C36]"
+                                        />
+                                        <span>
+                                            <span className="block text-sm font-bold">{label}</span>
+                                            <span className="block text-xs text-[var(--wasla-muted)]">{tr.roleHints[value]}</span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+
+                            {form.role === 'admin' && (
+                                <p className="mt-3 flex items-start gap-2 rounded-xl bg-violet-500/10 p-3 text-xs leading-5 text-violet-700 dark:text-violet-300">
+                                    <ShieldCheck size={15} className="mt-0.5 shrink-0" />
+                                    {tr.adminWarning}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="mt-7 grid grid-cols-2 gap-3">
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            className="rounded-xl border border-[var(--wasla-border)] px-4 py-3 font-semibold transition hover:bg-[var(--wasla-background)]"
+                        >
+                            {tr.cancel}
+                        </button>
+                        <button
+                            type="submit"
+                            className="rounded-xl bg-[#F47C36] px-4 py-3 font-bold text-white transition hover:bg-[#D96322]"
+                        >
+                            {tr.create}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Confirm role change (only when admin access is granted / removed)  */
+/* ------------------------------------------------------------------ */
+
+export function RoleChangeDialog({ user, newRole, onCancel, onConfirm }) {
+    const { language } = usePreferences();
+    const tr = text[language] ?? text.en;
+    const closeRef = useModal(onCancel);
+
+    const isPromote = newRole === 'admin';
+    const name = language === 'ar' ? user.nameAr : user.name;
+
+    return (
+        <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+            onClick={onCancel}
+        >
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-label={isPromote ? tr.promoteTitle : tr.demoteTitle}
+                onClick={(event) => event.stopPropagation()}
+                className="wasla-admin-pop w-full max-w-sm overflow-hidden rounded-3xl bg-[var(--wasla-surface)] text-center shadow-2xl"
+            >
+                <div className="h-1.5 bg-gradient-to-r from-violet-500 to-[#F47C36]" />
+
+                <div className="p-8">
+                    <span
+                        className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
+                            isPromote
+                                ? 'bg-violet-500/10 text-violet-600 dark:text-violet-300'
+                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-300'
+                        }`}
+                    >
+                        {isPromote ? <ShieldCheck size={28} /> : <Ban size={28} />}
+                    </span>
+
+                    <h2 className="mt-5 text-xl font-extrabold">{isPromote ? tr.promoteTitle : tr.demoteTitle}</h2>
+                    <p className="mt-2 text-sm leading-6 text-[var(--wasla-muted)]">
+                        <strong className="text-[var(--wasla-text)]">{name}</strong>{' '}
+                        {isPromote ? tr.promoteText : tr.demoteText}
+                    </p>
+
+                    <div className="mt-7 grid grid-cols-2 gap-3">
+                        <button
+                            ref={closeRef}
+                            type="button"
+                            onClick={onCancel}
+                            className="rounded-xl border border-[var(--wasla-border)] px-4 py-3 font-semibold transition hover:bg-[var(--wasla-background)]"
+                        >
+                            {tr.cancel}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onConfirm}
+                            className={`rounded-xl px-4 py-3 font-bold text-white transition ${
+                                isPromote ? 'bg-violet-600 hover:bg-violet-700' : 'bg-rose-600 hover:bg-rose-700'
+                            }`}
+                        >
+                            {isPromote ? tr.promoteAction : tr.demoteAction}
                         </button>
                     </div>
                 </div>
