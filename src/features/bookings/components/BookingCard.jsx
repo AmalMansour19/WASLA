@@ -27,7 +27,6 @@ function BookingCard({ booking, onCancel, isArabic }) {
 
   const isCancelled = status === "cancelled";
   const isExpired = status === "expired";
-
   const canCancel =
     !isCancelled && !isExpired && typeof onCancel === "function";
 
