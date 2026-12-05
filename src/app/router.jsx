@@ -15,6 +15,7 @@ import GovernoratesPage from "../features/places/pages/GovernoratesPage.jsx";
 import GuidesPage from "../features/guides/pages/GuidesPage.jsx";
 import GuideProfilePage from "../features/guides/pages/GuideProfilePage.jsx";
 import PackagesPage from "../features/packages/pages/PackagesPage.jsx";
+import PackageDetailsPage from "../features/packages/pages/PackageDetailsPage.jsx";
 import AboutPage from "../features/about/pages/AboutPage.jsx";
 import ContactPage from "../features/contact/pages/ContactPage.jsx";
 import NotFoundPage from "../features/not-found/pages/NotFoundPage.jsx";
@@ -74,6 +75,8 @@ const router = createBrowserRouter([
       { path: "guides", element: <GuidesPage /> },
       { path: "guides/:guideId", element: <GuideProfilePage /> },
       { path: "packages", element: <PackagesPage /> },
+      { path: "packages", element: <PackagesPage /> },
+      { path: "packages/:id", element: <PackageDetailsPage /> },
       {
         element: <ProtectedRoute />,
         children: [
