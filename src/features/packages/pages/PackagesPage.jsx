@@ -18,16 +18,13 @@ import {
   MapPin,
   Banknote,
   Clock,
-  Package,
   ArrowDownUp,
-  Flame,
 } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import {
   CoverImage,
   categories,
   packages,
-  services,
   daysLabel,
   reviewsLabel,
 } from '../packagesShared.jsx';
@@ -51,20 +48,11 @@ const durations = [
   { key: '4+', en: '4+ Days', ar: '4 أيام أو أكتر', test: (p) => p.days >= 4 },
 ];
 
-const ratingOptions = [
-  { key: 'all', en: 'Any', ar: 'الكل', test: () => true },
-  { key: '4.5', en: '4.5 & up', ar: '4.5 فأكثر', test: (p) => p.rating >= 4.5 },
-  { key: '4.7', en: '4.7 & up', ar: '4.7 فأكثر', test: (p) => p.rating >= 4.7 },
-  { key: '4.9', en: '4.9 & up', ar: '4.9 فأكثر', test: (p) => p.rating >= 4.9 },
-];
-
 const sortOptions = [
   { key: 'default', en: 'Recommended', ar: 'الموصى بها' },
   { key: 'priceAsc', en: 'Price: Low to High', ar: 'السعر: الأقل أولاً' },
   { key: 'priceDesc', en: 'Price: High to Low', ar: 'السعر: الأعلى أولاً' },
   { key: 'rating', en: 'Top Rated', ar: 'الأعلى تقييماً' },
-  { key: 'reviews', en: 'Most Reviewed', ar: 'الأكثر تقييمات' },
-  { key: 'duration', en: 'Shortest First', ar: 'الأقصر مدة أولاً' },
 ];
 
 const destinations = [
@@ -74,11 +62,6 @@ const destinations = [
     en: p.locationEn,
     ar: p.locationAr,
   })),
-];
-
-const includeOptions = [
-  { key: 'all', en: 'Any', ar: 'الكل' },
-  ...Object.keys(services).map((k) => ({ key: k, en: services[k].en, ar: services[k].ar })),
 ];
 
 function FeaturedPackage({ pkg, isArabic }) {
@@ -134,13 +117,9 @@ function PackagesPage() {
   const [priceKey, setPriceKey] = useState('all');
   const [durationKey, setDurationKey] = useState('all');
   const [govKey, setGovKey] = useState('all');
-  const [ratingKey, setRatingKey] = useState('all');
-  const [includeKey, setIncludeKey] = useState('all');
-  const [popularOnly, setPopularOnly] = useState(false);
 
   const priceRange = priceRanges.find((r) => r.key === priceKey);
   const duration = durations.find((d) => d.key === durationKey);
-  const ratingFilter = ratingOptions.find((r) => r.key === ratingKey);
 
   const filtered = useMemo(() => {
     return packages
@@ -152,21 +131,16 @@ function PackagesPage() {
           (category === 'all' || p.tags.includes(category)) &&
           priceRange.test(p) &&
           duration.test(p) &&
-          ratingFilter.test(p) &&
-          (govKey === 'all' || p.gov === govKey) &&
-          (includeKey === 'all' || p.includes.includes(includeKey)) &&
-          (!popularOnly || p.popular)
+          (govKey === 'all' || p.gov === govKey)
         );
       })
       .sort((a, b) => {
         if (sort === 'priceAsc') return a.price - b.price;
         if (sort === 'priceDesc') return b.price - a.price;
         if (sort === 'rating') return b.rating - a.rating;
-        if (sort === 'reviews') return b.reviews - a.reviews;
-        if (sort === 'duration') return a.days - b.days;
         return 0;
       });
-  }, [search, category, priceRange, duration, ratingFilter, govKey, includeKey, popularOnly, sort]);
+  }, [search, category, priceRange, duration, govKey, sort]);
 
   const featured = useMemo(
     () => [...packages].sort((a, b) => b.reviews - a.reviews)[0],
@@ -186,9 +160,6 @@ function PackagesPage() {
     priceKey !== 'all' ||
     durationKey !== 'all' ||
     govKey !== 'all' ||
-    ratingKey !== 'all' ||
-    includeKey !== 'all' ||
-    popularOnly ||
     sort !== 'default';
 
   const reset = () => {
@@ -197,9 +168,6 @@ function PackagesPage() {
     setPriceKey('all');
     setDurationKey('all');
     setGovKey('all');
-    setRatingKey('all');
-    setIncludeKey('all');
-    setPopularOnly(false);
     setSort('default');
     setPage(1);
   };
@@ -230,21 +198,6 @@ function PackagesPage() {
         return isArabic ? g.ar : g.en;
       })(),
       clear: () => setGovKey('all'),
-    },
-    ratingKey !== 'all' && {
-      key: 'rating',
-      label: `${isArabic ? ratingFilter.ar : ratingFilter.en} ★`,
-      clear: () => setRatingKey('all'),
-    },
-    includeKey !== 'all' && {
-      key: 'inc',
-      label: isArabic ? services[includeKey].ar : services[includeKey].en,
-      clear: () => setIncludeKey('all'),
-    },
-    popularOnly && {
-      key: 'pop',
-      label: isArabic ? 'الأكثر طلباً' : 'Popular',
-      clear: () => setPopularOnly(false),
     },
     search.trim() && { key: 'q', label: `“${search.trim()}”`, clear: () => setSearch('') },
   ].filter(Boolean);
@@ -426,44 +379,6 @@ function PackagesPage() {
               setPage(1);
             }}
           />
-          <FilterSelect
-            icon={Star}
-            label={isArabic ? 'التقييم:' : 'Rating:'}
-            value={ratingKey}
-            options={ratingOptions.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
-            onChange={(k) => {
-              setRatingKey(k);
-              setPage(1);
-            }}
-          />
-          <FilterSelect
-            icon={Package}
-            label={isArabic ? 'يشمل:' : 'Includes:'}
-            value={includeKey}
-            options={includeOptions.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
-            onChange={(k) => {
-              setIncludeKey(k);
-              setPage(1);
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              setPopularOnly((v) => !v);
-              setPage(1);
-            }}
-            aria-pressed={popularOnly}
-            className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold leading-none transition ${
-              popularOnly
-                ? 'border-[var(--wasla-accent)] bg-[var(--wasla-accent-soft)] text-[var(--wasla-accent-dark)]'
-                : 'border-[var(--wasla-border)] bg-[var(--wasla-surface)] text-[var(--wasla-text)] hover:border-[var(--wasla-border-strong)]'
-            }`}
-          >
-            <Flame size={16} />
-            {isArabic ? 'الأكثر طلباً' : 'Popular only'}
-          </button>
-
           <div className="ms-auto">
             <FilterSelect
               icon={ArrowDownUp}
