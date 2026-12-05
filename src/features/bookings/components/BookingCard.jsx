@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import {
@@ -19,10 +18,19 @@ import guidesData from "../../../data/guides/guides.json";
 function BookingCard({ booking, onCancel, isArabic }) {
   const [imageError, setImageError] = useState(false);
 
-  const isGuideBooking =
-    String(booking.itemType || "").toLowerCase() === "guide";
+  const status = String(booking.status || "")
+    .trim()
+    .toLowerCase();
 
-  // Get the original item data
+  const isGuideBooking =
+    String(booking.itemType || "").trim().toLowerCase() === "guide";
+
+  const isCancelled = status === "cancelled";
+  const isExpired = status === "expired";
+
+  const canCancel =
+    !isCancelled && !isExpired && typeof onCancel === "function";
+
   const selectedItem = isGuideBooking
     ? guidesData.find(
         (guide) => String(guide.id) === String(booking.itemId)
@@ -31,33 +39,40 @@ function BookingCard({ booking, onCancel, isArabic }) {
         (place) => String(place.id) === String(booking.itemId)
       );
 
-  // Display the name based on the selected language
-  const title = selectedItem
-    ? isArabic
-      ? selectedItem.nameAr
-      : selectedItem.nameEn
-    : booking.itemName ||
-      (isArabic ? "البيانات غير متاحة" : "Data unavailable");
+  const title = isArabic
+    ? selectedItem?.nameAr ||
+      selectedItem?.name ||
+      booking.itemName ||
+      "البيانات غير متاحة"
+    : selectedItem?.nameEn ||
+      selectedItem?.name ||
+      booking.itemName ||
+      "Data unavailable";
 
-  const image = booking.itemImage;
+  const image = booking.itemImage || selectedItem?.imageUrl;
 
-  const status = String(booking.status || "").toLowerCase();
+  const formatNumber = (value) =>
+    new Intl.NumberFormat(
+      isArabic ? "ar-EG" : "en-US"
+    ).format(Number(value) || 0);
 
-  const isCancelled = status === "cancelled";
-
-  // Format booking creation date
   const formattedDate = booking.createdAt
-    ? new Date(booking.createdAt).toLocaleDateString(
-        isArabic ? "ar-EG" : "en-US",
-        {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        }
-      )
+    ? (() => {
+        const date = new Date(booking.createdAt);
+
+        return Number.isNaN(date.getTime())
+          ? "-"
+          : date.toLocaleDateString(
+              isArabic ? "ar-EG" : "en-US",
+              {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              }
+            );
+      })()
     : "-";
 
-  // Format price in Egyptian Pounds
   const formattedPrice = new Intl.NumberFormat(
     isArabic ? "ar-EG" : "en-US",
     {
@@ -68,7 +83,11 @@ function BookingCard({ booking, onCancel, isArabic }) {
   ).format(Number(booking.totalPrice) || 0);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] shadow-sm transition hover:shadow-md">
+    <article
+      className={`overflow-hidden rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] shadow-sm transition hover:shadow-md ${
+        isExpired ? "opacity-90" : ""
+      }`}
+    >
       <div className="flex flex-col sm:flex-row">
         {/* Main Image */}
         <div className="relative flex h-52 shrink-0 items-center justify-center overflow-hidden bg-[var(--wasla-surface-alt)] sm:h-auto sm:min-h-64 sm:w-52 lg:w-60">
@@ -102,7 +121,7 @@ function BookingCard({ booking, onCancel, isArabic }) {
             {/* Title and Status */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-lg font-bold text-[var(--wasla-text)] sm:text-xl">
+                <h3 className="break-words text-lg font-bold text-[var(--wasla-text)] sm:text-xl">
                   {title}
                 </h3>
 
@@ -124,7 +143,7 @@ function BookingCard({ booking, onCancel, isArabic }) {
               </div>
 
               <BookingStatus
-                status={booking.status}
+                status={status}
                 isArabic={isArabic}
               />
             </div>
@@ -162,7 +181,8 @@ function BookingCard({ booking, onCancel, isArabic }) {
                   </p>
 
                   <p className="mt-1 text-sm font-semibold text-[var(--wasla-text)]">
-                    {booking.guests} {isArabic ? "أشخاص" : "Guests"}
+                    {formatNumber(booking.guests)}{" "}
+                    {isArabic ? "أشخاص" : "Guests"}
                   </p>
                 </div>
               </div>
@@ -211,7 +231,7 @@ function BookingCard({ booking, onCancel, isArabic }) {
                   </p>
 
                   <p className="mt-1 break-all text-sm font-semibold text-[var(--wasla-text)]">
-                    #{booking.id}
+                    #{formatNumber(booking.id)}
                   </p>
                 </div>
               </div>
@@ -240,14 +260,15 @@ function BookingCard({ booking, onCancel, isArabic }) {
               </div>
             </div>
 
-            {/* Cancel */}
-            {!isCancelled && (
+            {/* Cancel Button */}
+            {canCancel && (
               <button
                 type="button"
                 onClick={() => onCancel(booking.id)}
                 className="flex items-center gap-2 rounded-xl border border-[var(--wasla-danger)]/30 px-4 py-2.5 text-sm font-semibold text-[var(--wasla-danger)] transition hover:bg-[var(--wasla-danger-soft)]"
               >
                 <XCircle size={17} />
+
                 {isArabic ? "إلغاء الحجز" : "Cancel Booking"}
               </button>
             )}

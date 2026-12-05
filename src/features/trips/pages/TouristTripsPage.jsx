@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   Compass,
@@ -6,6 +6,9 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  Search,
+  ChevronDown,
+  CalendarX,
 } from "lucide-react";
 
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
@@ -15,6 +18,32 @@ import { getUserBookings } from "../../bookings/services/bookingService.js";
 
 import TripCard from "../components/TripCard";
 
+// Normalize booking status
+function getStatus(status) {
+  return String(status || "").trim().toLowerCase();
+}
+
+// Parse date-only values using local time
+function parseBookingDate(value) {
+  if (!value) return null;
+
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  const date = dateOnly
+    ? new Date(
+        Number(dateOnly[1]),
+        Number(dateOnly[2]) - 1,
+        Number(dateOnly[3])
+      )
+    : new Date(value);
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  date.setHours(0, 0, 0, 0);
+
+  return date;
+}
+
 function TouristTripsPage() {
   const { language, theme } = usePreferences();
   const { user } = useAuth();
@@ -22,8 +51,24 @@ function TouristTripsPage() {
   const isArabic = language === "ar";
   const isDark = theme === "dark";
 
+  // Format numbers according to selected language
+  const formatNumber = (value) => {
+    return new Intl.NumberFormat(
+      isArabic ? "ar-EG" : "en-US"
+    ).format(Number(value) || 0);
+  };
+
   const [activeTab, setActiveTab] = useState("all");
   const [bookings, setBookings] = useState([]);
+
+  // Filters
+  const [searchTerm, setSearchTerm] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("latest");
+
+  // Dropdowns
+  const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+  const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
   // Load Current User Bookings
   useEffect(() => {
@@ -32,35 +77,36 @@ function TouristTripsPage() {
       return;
     }
 
-    setBookings(getUserBookings(user.id));
+    const userBookings = getUserBookings(user.id);
+
+    setBookings(Array.isArray(userBookings) ? userBookings : []);
   }, [user?.id]);
 
   // Current Date
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = useMemo(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }, []);
 
   // Exclude Cancelled Bookings
+  // Expired bookings remain visible in All and Expired tabs
   const activeBookings = bookings.filter(
-    (booking) =>
-      String(booking.status || "").toLowerCase() !== "cancelled"
+    (booking) => getStatus(booking.status) !== "cancelled"
   );
 
   // Upcoming Trips
   const upcomingTrips = activeBookings.filter((booking) => {
-    const status = String(booking.status || "").toLowerCase();
+    const status = getStatus(booking.status);
 
-    // Pending bookings stay in Upcoming even after their date passes
+    // Pending bookings stay upcoming until they expire
     if (status === "pending") return true;
 
-    // Confirmed bookings appear in Upcoming only before or on their date
+    // Confirmed bookings appear before or on their trip date
     if (status === "confirmed") {
-      if (!booking.bookingDate) return false;
+      const tripDate = parseBookingDate(booking.bookingDate);
 
-      const tripDate = new Date(`${booking.bookingDate}T00:00:00`);
-
-      if (Number.isNaN(tripDate.getTime())) return false;
-
-      return tripDate >= today;
+      return tripDate !== null && tripDate >= today;
     }
 
     return false;
@@ -68,27 +114,55 @@ function TouristTripsPage() {
 
   // Completed Trips
   const completedTrips = activeBookings.filter((booking) => {
-    const status = String(booking.status || "").toLowerCase();
+    const status = getStatus(booking.status);
 
-    if (status !== "confirmed" || !booking.bookingDate) {
-      return false;
-    }
+    if (status !== "confirmed") return false;
 
-    const tripDate = new Date(`${booking.bookingDate}T00:00:00`);
+    const tripDate = parseBookingDate(booking.bookingDate);
 
-    if (Number.isNaN(tripDate.getTime())) return false;
-
-    return tripDate < today;
+    return tripDate !== null && tripDate < today;
   });
 
+  // Expired Trips
+  const expiredTrips = activeBookings.filter(
+    (booking) => getStatus(booking.status) === "expired"
+  );
 
   // Selected Trips
-  const filteredTrips =
+  const selectedTrips =
     activeTab === "all"
       ? activeBookings
       : activeTab === "upcoming"
         ? upcomingTrips
-        : completedTrips;
+        : activeTab === "completed"
+          ? completedTrips
+          : expiredTrips;
+
+  // Search, Type Filter and Sorting
+  const filteredTrips = selectedTrips
+    .filter((trip) => {
+      const searchableText = String(
+        trip.itemName || ""
+      ).toLowerCase();
+
+      const matchesSearch = searchableText.includes(
+        searchTerm.trim().toLowerCase()
+      );
+
+      const matchesType =
+        typeFilter === "all" ||
+        String(trip.itemType || "").toLowerCase() === typeFilter;
+
+      return matchesSearch && matchesType;
+    })
+    .sort((a, b) => {
+      const dateA = parseBookingDate(a.bookingDate)?.getTime() || 0;
+      const dateB = parseBookingDate(b.bookingDate)?.getTime() || 0;
+
+      return sortOrder === "latest"
+        ? dateB - dateA
+        : dateA - dateB;
+    });
 
   // Tabs
   const tabs = [
@@ -96,16 +170,16 @@ function TouristTripsPage() {
       value: "all",
       label: isArabic ? "الكل" : "All",
       icon: ClipboardList,
-      activeBg: "#24516D",
-      countBg: "#183B56",
+      activeBg: "#475569",
+      countBg: "#334155",
       count: activeBookings.length,
     },
     {
       value: "upcoming",
       label: isArabic ? "الرحلات القادمة" : "Upcoming",
       icon: CalendarDays,
-      activeBg: "#475569",
-      countBg: "#334155",
+      activeBg: "#d97706",
+      countBg: "#92400e",
       count: upcomingTrips.length,
     },
     {
@@ -116,7 +190,67 @@ function TouristTripsPage() {
       countBg: "#047857",
       count: completedTrips.length,
     },
+    {
+      value: "expired",
+      label: isArabic ? "الرحلات المنتهية" : "Expired",
+      icon: CalendarX,
+      activeBg: "#9333EA",
+      countBg: "#6b21a8",
+      count: expiredTrips.length,
+    },
   ];
+
+  // Type Dropdown Options
+  const typeOptions = [
+    {
+      value: "all",
+      label: isArabic ? "كل الرحلات" : "All Trips",
+    },
+    {
+      value: "place",
+      label: isArabic ? "الأماكن السياحية" : "Tourist Places",
+    },
+    {
+      value: "guide",
+      label: isArabic ? "المرشدون السياحيون" : "Tour Guides",
+    },
+  ];
+
+  // Sort Dropdown Options
+  const sortOptions = [
+    {
+      value: "latest",
+      label: isArabic
+        ? "التاريخ: الأحدث أولاً"
+        : "Date: Latest First",
+    },
+    {
+      value: "oldest",
+      label: isArabic
+        ? "التاريخ: الأقدم أولاً"
+        : "Date: Oldest First",
+    },
+  ];
+
+  const selectedOptionStyle = isDark
+    ? "bg-orange-500/20 text-orange-400"
+    : "bg-orange-100 text-orange-700";
+
+  const selectedTypeLabel = typeOptions.find(
+    (option) => option.value === typeFilter
+  )?.label;
+
+  const selectedSortLabel = sortOptions.find(
+    (option) => option.value === sortOrder
+  )?.label;
+
+  // Page Heading Based on Active Tab
+  const activeTabTitle = {
+    all: isArabic ? "كل الرحلات" : "All Trips",
+    upcoming: isArabic ? "الرحلات القادمة" : "Upcoming Trips",
+    completed: isArabic ? "الرحلات المكتملة" : "Completed Trips",
+    expired: isArabic ? "الرحلات المنتهية" : "Expired Trips",
+  };
 
   return (
     <div
@@ -168,76 +302,197 @@ function TouristTripsPage() {
         />
       </section>
 
-      {/* Trips Tabs */}
-      <section className="flex flex-wrap items-center gap-2 border-b border-[var(--wasla-border)] pb-4">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.value;
+      {/* Filters and Search */}
+      <section className="rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-5 shadow-sm sm:p-6">
 
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setActiveTab(tab.value)}
-              className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200"
-              style={{
-                backgroundColor: isActive
-                  ? tab.activeBg
-                  : "transparent",
-                color: isActive
-                  ? "#ffffff"
-                  : "var(--wasla-muted)",
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor =
-                    `${tab.activeBg}25`;
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor =
-                    "transparent";
-                }
-              }}
-            >
-              <Icon size={17} />
+        {/* Trips Tabs */}
+        <div className="mb-5 flex flex-wrap items-center gap-2 border-b border-[var(--wasla-border)] pb-4">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.value;
 
-              <span>{tab.label}</span>
-
-              <span
-                className="rounded-full px-2 py-0.5 text-xs font-bold"
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setActiveTab(tab.value)}
+                aria-pressed={isActive}
+                className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200"
                 style={{
-                  backgroundColor: tab.countBg,
-                  color: "#ffffff",
+                  backgroundColor: isActive
+                    ? tab.activeBg
+                    : "transparent",
+                  color: isActive
+                    ? "#ffffff"
+                    : "var(--wasla-muted)",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor =
+                      `${tab.activeBg}25`;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor =
+                      "transparent";
+                  }
                 }}
               >
-                {tab.count}
-              </span>
+                <Icon size={17} />
+
+                <span>{tab.label}</span>
+
+                <span
+                  className="rounded-full px-2 py-0.5 text-xs font-bold"
+                  style={{
+                    backgroundColor: tab.countBg,
+                    color: "#ffffff",
+                  }}
+                >
+                  {formatNumber(tab.count)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search and Filters */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+
+          {/* Search */}
+          <div className="relative">
+            <Search
+              size={19}
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-[var(--wasla-muted)] ${
+                isArabic ? "right-4" : "left-4"
+              }`}
+            />
+
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={
+                isArabic
+                  ? "ابحث باسم المكان أو المرشد السياحي..."
+                  : "Search by place name or tour guide..."
+              }
+              className={`w-full rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-surface-alt)] py-3 text-sm text-[var(--wasla-text)] outline-none transition placeholder:text-[var(--wasla-muted)] focus:border-[var(--wasla-accent)] focus:ring-2 focus:ring-[var(--wasla-accent)]/10 ${
+                isArabic ? "pr-11 pl-4" : "pl-11 pr-4"
+              }`}
+            />
+          </div>
+
+          {/* Type Dropdown */}
+          <div className="relative w-full">
+            <button
+              type="button"
+              aria-expanded={isTypeDropdownOpen}
+              onClick={() => {
+                setIsTypeDropdownOpen(!isTypeDropdownOpen);
+                setIsSortDropdownOpen(false);
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-surface-alt)] px-4 py-3 text-sm font-medium text-[var(--wasla-text)] outline-none transition hover:border-[var(--wasla-accent)] focus:border-[var(--wasla-accent)]"
+            >
+              <span>{selectedTypeLabel}</span>
+
+              <ChevronDown
+                size={18}
+                className={`text-[var(--wasla-muted)] transition-transform duration-200 ${
+                  isTypeDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
-          );
-        })}
+
+            {isTypeDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-1 shadow-lg">
+                {typeOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter(option.value);
+                      setIsTypeDropdownOpen(false);
+                    }}
+                    className={`w-full rounded-lg px-4 py-3 text-start text-sm font-medium transition ${
+                      typeFilter === option.value
+                        ? selectedOptionStyle
+                        : "text-[var(--wasla-text)] hover:bg-[var(--wasla-surface-alt)]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sort Dropdown */}
+          <div className="relative">
+            <CalendarDays
+              size={18}
+              className={`pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 text-[var(--wasla-muted)] ${
+                isArabic ? "right-4" : "left-4"
+              }`}
+            />
+
+            <button
+              type="button"
+              aria-expanded={isSortDropdownOpen}
+              onClick={() => {
+                setIsSortDropdownOpen(!isSortDropdownOpen);
+                setIsTypeDropdownOpen(false);
+              }}
+              className={`flex w-full items-center justify-between rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-surface-alt)] py-3 text-sm font-medium text-[var(--wasla-text)] outline-none transition hover:border-[var(--wasla-accent)] ${
+                isArabic ? "pr-11 pl-4" : "pl-11 pr-4"
+              }`}
+            >
+              <span>{selectedSortLabel}</span>
+
+              <ChevronDown
+                size={18}
+                className={`shrink-0 text-[var(--wasla-muted)] transition-transform duration-200 ${
+                  isSortDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {isSortDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-1 shadow-lg">
+                {sortOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => {
+                      setSortOrder(option.value);
+                      setIsSortDropdownOpen(false);
+                    }}
+                    className={`w-full rounded-lg px-4 py-3 text-start text-sm font-medium transition ${
+                      sortOrder === option.value
+                        ? selectedOptionStyle
+                        : "text-[var(--wasla-text)] hover:bg-[var(--wasla-surface-alt)]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* Trips List */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-[var(--wasla-text)]">
-            {activeTab === "all"
-              ? isArabic
-                ? "كل الرحلات"
-                : "All Trips"
-              : activeTab === "upcoming"
-                ? isArabic
-                  ? "الرحلات القادمة"
-                  : "Upcoming Trips"
-                : isArabic
-                  ? "الرحلات المكتملة"
-                  : "Completed Trips"}
+            {activeTabTitle[activeTab]}
           </h2>
 
           <span className="rounded-full bg-[var(--wasla-primary-soft)] px-3 py-1 text-sm font-semibold text-[var(--wasla-primary)]">
-            {filteredTrips.length} {isArabic ? "رحلات" : "Trips"}
+            {formatNumber(filteredTrips.length)}{" "}
+            {isArabic ? "رحلات" : "Trips"}
           </span>
         </div>
 
@@ -254,17 +509,27 @@ function TouristTripsPage() {
         ) : (
           <div className="rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] px-5 py-16 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--wasla-primary-soft)] text-[var(--wasla-primary)]">
-              <CalendarDays size={30} />
+              {activeTab === "expired" ? (
+                <CalendarX size={30} />
+              ) : (
+                <CalendarDays size={30} />
+              )}
             </div>
 
             <h3 className="text-lg font-bold text-[var(--wasla-text)]">
-              {isArabic ? "لا توجد رحلات" : "No Trips Found"}
+              {activeTab === "expired"
+                ? isArabic
+                  ? "لا توجد رحلات منتهية"
+                  : "No Expired Trips"
+                : isArabic
+                  ? "لا توجد رحلات"
+                  : "No Trips Found"}
             </h3>
 
             <p className="mt-2 text-sm text-[var(--wasla-muted)]">
               {isArabic
-                ? "لا توجد رحلات في هذا القسم حاليًا."
-                : "There are no trips in this section yet."}
+                ? "لا توجد رحلات تطابق البحث أو الفلاتر الحالية."
+                : "No trips match your current search or filters."}
             </p>
           </div>
         )}

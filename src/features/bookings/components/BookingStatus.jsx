@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Clock3,
   XCircle,
+  CalendarX,
 } from "lucide-react";
 
 function BookingStatus({ status, isArabic }) {
@@ -27,6 +28,13 @@ function BookingStatus({ status, isArabic }) {
       icon: XCircle,
       color: "var(--wasla-danger)",
       background: "var(--wasla-danger-soft)",
+    },
+
+    expired: {
+      label: isArabic ? "منتهي الصلاحية" : "Expired",
+      icon: CalendarX,
+      color: "#9333EA",
+      background: "rgba(147, 51, 234, 0.12)",
     },
   };
 
