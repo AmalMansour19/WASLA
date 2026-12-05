@@ -466,7 +466,7 @@ const DestinationCard = ({
             rel="noopener noreferrer"
             className="mt-3 text-center text-[10px] text-[#8A98A6] underline transition hover:text-[#E66C2E]"
           >
-            {t.imageSource || "Image source"} · {imageSource}
+            {isArabic ? "مصدر الصورة" : "Image source"} · {imageSource}
           </a>
         )}
       </div>
