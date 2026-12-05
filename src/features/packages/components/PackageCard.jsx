@@ -45,7 +45,7 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
       <Link
         to={`/packages/${pkg.id}`}
         aria-label={name}
-        className={`relative block overflow-hidden bg-gradient-to-br from-[var(--wasla-primary)] to-[var(--wasla-primary-light)] ${
+        className={`pk-still relative block overflow-hidden bg-gradient-to-br from-[var(--wasla-primary)] to-[var(--wasla-primary-light)] ${
           compact ? 'h-44' : 'h-56'
         }`}
       >
