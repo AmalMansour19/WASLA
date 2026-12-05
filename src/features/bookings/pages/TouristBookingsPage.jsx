@@ -9,6 +9,7 @@ import {
   Search,
   CalendarDays,
   ChevronDown,
+  CalendarX,
 } from "lucide-react";
 
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
@@ -27,6 +28,12 @@ function TouristBookingsPage() {
 
   const isArabic = language === "ar";
   const isDark = theme === "dark";
+
+  const formatNumber = (value) => {
+    return new Intl.NumberFormat(
+      isArabic ? "ar-EG" : "en-US"
+    ).format(Number(value) || 0);
+  };
 
   const [bookings, setBookings] = useState([]);
   const [activeFilter, setActiveFilter] = useState("all");
@@ -55,15 +62,19 @@ function TouristBookingsPage() {
   const totalBookings = bookings.length;
 
   const confirmedBookings = bookings.filter(
-    (booking) => getStatus(booking) === "confirmed",
+    (booking) => getStatus(booking) === "confirmed"
   ).length;
 
   const pendingBookings = bookings.filter(
-    (booking) => getStatus(booking) === "pending",
+    (booking) => getStatus(booking) === "pending"
   ).length;
 
   const cancelledBookings = bookings.filter(
-    (booking) => getStatus(booking) === "cancelled",
+    (booking) => getStatus(booking) === "cancelled"
+  ).length;
+
+  const expiredBookings = bookings.filter(
+    (booking) => getStatus(booking) === "expired"
   ).length;
 
   const confirmedRate =
@@ -80,11 +91,11 @@ function TouristBookingsPage() {
         activeFilter === "all" || status === activeFilter;
 
       const searchableText = String(
-        booking.itemName || "",
+        booking.itemName || ""
       ).toLowerCase();
 
       const matchesSearch = searchableText.includes(
-        searchTerm.trim().toLowerCase(),
+        searchTerm.trim().toLowerCase()
       );
 
       const matchesType =
@@ -96,9 +107,12 @@ function TouristBookingsPage() {
       const dateA = new Date(a.bookingDate).getTime();
       const dateB = new Date(b.bookingDate).getTime();
 
+      const safeDateA = Number.isNaN(dateA) ? 0 : dateA;
+      const safeDateB = Number.isNaN(dateB) ? 0 : dateB;
+
       return sortOrder === "latest"
-        ? dateB - dateA
-        : dateA - dateB;
+        ? safeDateB - safeDateA
+        : safeDateA - safeDateB;
     });
 
   // Cancel booking
@@ -159,6 +173,17 @@ function TouristBookingsPage() {
       color: "var(--wasla-danger)",
       softColor: "var(--wasla-danger-soft)",
     },
+    {
+      label: isArabic ? "حجوزات منتهية" : "EXPIRED",
+      value: expiredBookings,
+      description: isArabic
+        ? "انتهت مهلة تأكيدها"
+        : "Confirmation deadline passed",
+      filter: "expired",
+      icon: CalendarX,
+      color: "#9333EA",
+      softColor: "rgba(147, 51, 234, 0.12)",
+    },
   ];
 
   // Filter tabs
@@ -167,7 +192,6 @@ function TouristBookingsPage() {
       value: "all",
       label: isArabic ? "الكل" : "All",
       icon: ClipboardList,
-      color: "#64748b",
       activeBg: "#475569",
       countBg: "#334155",
       count: totalBookings,
@@ -176,7 +200,6 @@ function TouristBookingsPage() {
       value: "confirmed",
       label: isArabic ? "مؤكدة" : "Confirmed",
       icon: CheckCircle2,
-      color: "#10b981",
       activeBg: "#059669",
       countBg: "#047857",
       count: confirmedBookings,
@@ -185,7 +208,6 @@ function TouristBookingsPage() {
       value: "pending",
       label: isArabic ? "قيد الانتظار" : "Pending",
       icon: Clock3,
-      color: "#f59e0b",
       activeBg: "#d97706",
       countBg: "#92400e",
       count: pendingBookings,
@@ -194,10 +216,17 @@ function TouristBookingsPage() {
       value: "cancelled",
       label: isArabic ? "ملغاة" : "Cancelled",
       icon: XCircle,
-      color: "#f43f5e",
       activeBg: "#e11d48",
       countBg: "#9f1239",
       count: cancelledBookings,
+    },
+    {
+      value: "expired",
+      label: isArabic ? "منتهية" : "Expired",
+      icon: CalendarX,
+      activeBg: "#9333EA",
+      countBg: "#6b21a8",
+      count: expiredBookings,
     },
   ];
 
@@ -233,11 +262,11 @@ function TouristBookingsPage() {
   ];
 
   const selectedTypeLabel = typeOptions.find(
-    (option) => option.value === typeFilter,
+    (option) => option.value === typeFilter
   )?.label;
 
   const selectedSortLabel = sortOptions.find(
-    (option) => option.value === sortOrder,
+    (option) => option.value === sortOrder
   )?.label;
 
   return (
@@ -291,7 +320,7 @@ function TouristBookingsPage() {
 
             <p className="mt-4 max-w-xl text-sm leading-7 text-white/80 sm:text-base">
               {isArabic
-                ? "تابع جميع حجوزاتك السياحية، وراجع حالتها، وأدير رحلاتك بسهولة من مكان واحد."
+                ? "تابع جميع حجوزاتك السياحية، وراجع حالتها، وأدر رحلاتك بسهولة من مكان واحد."
                 : "Manage and track all your travel bookings, review their status, and keep your trips organized in one place."}
             </p>
           </div>
@@ -313,7 +342,7 @@ function TouristBookingsPage() {
                 }}
               >
                 <span className="text-xl font-extrabold text-[#62D6A7]">
-                  {confirmedRate}%
+                  {formatNumber(confirmedRate)}%
                 </span>
               </div>
             </div>
@@ -324,14 +353,14 @@ function TouristBookingsPage() {
               </p>
 
               <h2 className="mt-1 text-lg font-bold">
-                {isArabic
-                  ? "الحجوزات المؤكدة"
-                  : "Confirmed Bookings"}
+                {isArabic ? "الحجوزات المؤكدة" : "Confirmed Bookings"}
               </h2>
 
               <p className="mt-1 text-xs text-white/70">
-                {confirmedBookings} {isArabic ? "من أصل" : "of"}{" "}
-                {totalBookings} {isArabic ? "حجوزات" : "bookings"}
+                {formatNumber(confirmedBookings)}{" "}
+                {isArabic ? "من أصل" : "of"}{" "}
+                {formatNumber(totalBookings)}{" "}
+                {isArabic ? "حجوزات" : "bookings"}
               </p>
             </div>
           </div>
@@ -343,7 +372,7 @@ function TouristBookingsPage() {
       </section>
 
       {/* Statistics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {statistics.map((item) => {
           const Icon = item.icon;
           const isActive = activeFilter === item.filter;
@@ -392,7 +421,7 @@ function TouristBookingsPage() {
                 className="mt-4 text-3xl font-extrabold"
                 style={{ color: item.color }}
               >
-                {item.value}
+                {formatNumber(item.value)}
               </h2>
 
               <p className="mt-2 text-xs text-[var(--wasla-muted)]">
@@ -416,6 +445,7 @@ function TouristBookingsPage() {
                 key={tab.value}
                 type="button"
                 onClick={() => setActiveFilter(tab.value)}
+                aria-pressed={isActive}
                 className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200"
                 style={{
                   backgroundColor: isActive
@@ -439,7 +469,6 @@ function TouristBookingsPage() {
                 }}
               >
                 <Icon size={17} />
-
                 <span>{tab.label}</span>
 
                 <span
@@ -449,7 +478,7 @@ function TouristBookingsPage() {
                     color: "#ffffff",
                   }}
                 >
-                  {tab.count}
+                  {formatNumber(tab.count)}
                 </span>
               </button>
             );
@@ -589,7 +618,8 @@ function TouristBookingsPage() {
           </h2>
 
           <span className="rounded-full bg-[var(--wasla-primary-soft)] px-3 py-1 text-sm font-semibold text-[var(--wasla-primary)]">
-            {filteredBookings.length} {isArabic ? "حجز" : "Bookings"}
+            {formatNumber(filteredBookings.length)}{" "}
+            {isArabic ? "حجز" : "Bookings"}
           </span>
         </div>
 

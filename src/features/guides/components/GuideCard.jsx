@@ -1,119 +1,120 @@
-import { useState } from "react";
-import { Star, MapPin, Languages, Briefcase } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
+import { ArrowRight, Globe, Heart, MapPin, Star } from 'lucide-react';
+import GuidePhoto from './GuidePhoto.jsx';
+import {
+  TEXT,
+  guideCity,
+  guideName,
+  languageNames,
+} from '../guideUtils.js';
 
-export const LANG_LABELS = {
-  ar: { ar: "العربية", en: "Arabic" },
-  en: { ar: "الإنجليزية", en: "English" },
-  fr: { ar: "الفرنسية", en: "French" },
-  de: { ar: "الألمانية", en: "German" },
-  it: { ar: "الإيطالية", en: "Italian" },
-  ru: { ar: "الروسية", en: "Russian" },
-  es: { ar: "الإسبانية", en: "Spanish" },
-  zh: { ar: "الصينية", en: "Chinese" },
-  ja: { ar: "اليابانية", en: "Japanese" },
-  tr: { ar: "التركية", en: "Turkish" },
-  pl: { ar: "البولندية", en: "Polish" },
-  ko: { ar: "الكورية", en: "Korean" },
-};
+function GuideCard({ guide, language, isFavorite, onToggleFavorite }) {
+  const isArabic = language === 'ar';
+  const tx = TEXT[language] || TEXT.en;
+  const name = guideName(guide, isArabic);
+  const city = guideCity(guide, isArabic);
+  const langs = languageNames(guide, language);
+  const shownLangs = langs.slice(0, 3).join(' • ');
+  const extra = langs.length - 3;
 
-function GuideCard({ guide, isArabic }) {
-  const [imageFailed, setImageFailed] = useState(false);
-
-  const name = isArabic
-    ? guide.nameAr || guide.nameEn
-    : guide.nameEn || guide.nameAr;
-
-  const bio = isArabic
-    ? guide.bioAr || guide.bioEn
-    : guide.bioEn || guide.bioAr;
-
-  const langs = (guide.languages || [])
-    .map((code) => LANG_LABELS[code]?.[isArabic ? "ar" : "en"] ?? code)
-    .join(isArabic ? "، " : ", ");
-
-  const showImage = guide.imageUrl && !imageFailed;
-
-  const initials = (name || "G")
-    .split(" ")
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join("");
+  const targetId = guide.id ?? guide.slug;
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-white/10 dark:bg-white/5">
-      {/* Avatar and Name */}
-      <div className="flex items-center gap-4">
-        {showImage ? (
-          <img
-            src={guide.imageUrl}
-            alt={name}
-            loading="lazy"
-            onError={() => setImageFailed(true)}
-            className="h-20 w-20 shrink-0 rounded-full object-cover ring-4 ring-orange-100"
+    <article className="wg-card group flex flex-col overflow-hidden rounded-3xl">
+      <div className="relative aspect-[4/3] overflow-hidden">
+        <GuidePhoto
+          guide={guide}
+          name={name}
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        />
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onToggleFavorite?.(guide.id);
+          }}
+          aria-pressed={Boolean(isFavorite)}
+          aria-label={isFavorite ? tx.unfavorite : tx.favorite}
+          className="wg-focus absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wg-card)]/90 text-[var(--wg-ink)] shadow-sm backdrop-blur transition hover:scale-105"
+        >
+          <Heart
+            size={18}
+            className={
+              isFavorite
+                ? 'fill-[#e8751a] text-[#e8751a]'
+                : 'text-[var(--wg-muted)]'
+            }
           />
-        ) : (
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-800 to-slate-600 text-2xl font-bold text-orange-400 ring-4 ring-orange-100">
-            {initials}
-          </div>
-        )}
+        </button>
 
-        <div className="min-w-0">
-          <h3 className="truncate text-lg font-bold">{name}</h3>
-
-          <p className="mt-1 flex items-center gap-1 text-sm opacity-70">
-            <MapPin size={14} />
-            {guide.governorate || (isArabic ? "غير محدد" : "Not specified")}
-          </p>
-        </div>
-      </div>
-
-      {/* Rating and Experience */}
-      <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3 text-sm dark:bg-white/10">
-        <span className="flex items-center gap-1 font-semibold">
-          <Star size={16} className="fill-orange-400 text-orange-400" />
-          {guide.rating > 0 ? guide.rating : isArabic ? "جديد" : "New"}
-        </span>
-
-        <span className="flex items-center gap-1 opacity-80">
-          <Briefcase size={16} />
-          {guide.experienceYears || 0} {isArabic ? "سنة خبرة" : "yrs exp."}
-        </span>
-      </div>
-
-      {/* Bio */}
-      <p className="mt-4 line-clamp-2 text-sm leading-6 opacity-70">
-        {bio || (isArabic ? "لا توجد نبذة حتى الآن" : "No bio available yet.")}
-      </p>
-
-      {/* Languages */}
-      <p className="mt-4 flex items-start gap-2 text-sm opacity-80">
-        <Languages size={16} className="mt-0.5 shrink-0" />
-        {langs || (isArabic ? "لم تُحدد اللغات" : "No languages specified")}
-      </p>
-
-      {/* Price and Actions */}
-      <div className="mt-auto pt-5">
-        <p className="mb-4 text-lg font-bold">
-          {guide.pricePerDay || 0}{" "}
-          <span className="text-sm font-normal opacity-70">
-            {isArabic ? "ج.م / اليوم" : "EGP / day"}
+        {guide.rating != null && (
+          <span className="absolute bottom-3 start-3 inline-flex items-center gap-1 rounded-full bg-[var(--wg-card)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--wg-ink)] shadow-sm backdrop-blur">
+            <Star size={13} className="fill-[#f5b301] text-[#f5b301]" />
+            {Number(guide.rating).toFixed(1)}
+            {guide.reviewsCount != null && (
+              <span className="font-normal opacity-80">
+                ({guide.reviewsCount})
+              </span>
+            )}
           </span>
-        </p>
+        )}
+      </div>
 
-        <div className="flex gap-2">
-          <Link
-            to={`/guides/${guide.id}`}
-            className="flex-1 rounded-full border border-orange-500 px-3 py-2 text-center text-sm font-semibold text-orange-500 transition hover:bg-orange-50 dark:hover:bg-white/10"
-          >
-            {isArabic ? "عرض الملف" : "View Profile"}
-          </Link>
+      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+        <div className="flex flex-col gap-2">
+          <h3 className="wg-serif line-clamp-1 text-xl font-bold leading-tight text-[var(--wg-ink)]">
+            {name}
+          </h3>
 
+          {(isArabic
+            ? guide.specialtyAr || guide.specialty
+            : guide.specialtyEn || guide.specialty) && (
+            <p className="line-clamp-1 text-sm text-[var(--wg-muted)]">
+              {isArabic
+                ? guide.specialtyAr || guide.specialty
+                : guide.specialtyEn || guide.specialty}
+            </p>
+          )}
+
+          {shownLangs && (
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--wg-muted)]">
+              <Globe size={14} className="shrink-0 text-[var(--wg-accent)]" />
+              <span className="line-clamp-1">
+                {shownLangs}
+                {extra > 0 ? ` +${extra}` : ''}
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--wg-muted)]">
+            {city && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={13} className="shrink-0 text-[var(--wg-accent)]" />
+                {city}
+              </span>
+            )}
+            {guide.experienceYears != null && (
+              <span>
+                {guide.experienceYears} {tx.years}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--wg-line)] pt-4">
+         <p className="text-base font-bold text-[var(--wg-ink)]">
+    {isArabic ? guide.pricePerDay : `${tx.currency} ${guide.pricePerDay}`}{' '}
+    <span className="text-xs font-normal text-[var(--wg-muted)]">
+        {tx.perDay}
+    </span>
+</p>
           <Link
-            to={`/booking?type=guide&itemId=${guide.id}`}
-            className="flex-1 rounded-full bg-orange-500 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-orange-600"
+            to={`/guides/${targetId}`}
+            className="wg-focus inline-flex items-center gap-1.5 rounded-full bg-[var(--wg-accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--wg-accent-d)]"
           >
-            {isArabic ? "احجز الآن" : "Book Now"}
+            {tx.viewProfile}
+            <ArrowRight size={15} className="rtl:rotate-180" />
           </Link>
         </div>
       </div>
