@@ -15,6 +15,10 @@ import {
   Compass,
   ArrowRight,
   SearchX,
+  MapPin,
+  Banknote,
+  Clock,
+  ArrowDownUp,
 } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import {
@@ -25,18 +29,20 @@ import {
   reviewsLabel,
 } from '../packagesShared.jsx';
 import PackageCard, { formatPrice } from '../components/PackageCard.jsx';
+import FilterSelect from '../components/FilterSelect.jsx';
 
 const PAGE_SIZE = 6;
 
 const priceRanges = [
-  { key: 'all', en: 'All Prices', ar: 'كل الأسعار', test: () => true },
-  { key: 'low', en: 'Under EGP 2,000', ar: 'أقل من 2,000 جنيه', test: (p) => p.price < 2000 },
-  { key: 'mid', en: 'EGP 2,000 – 4,000', ar: 'من 2,000 إلى 4,000 جنيه', test: (p) => p.price >= 2000 && p.price <= 4000 },
-  { key: 'high', en: 'Over EGP 4,000', ar: 'أكتر من 4,000 جنيه', test: (p) => p.price > 4000 },
+  { key: 'all', en: 'Any', ar: 'الكل', test: () => true },
+  { key: 'u1500', en: 'Under EGP 1,500', ar: 'أقل من 1,500 جنيه', test: (p) => p.price < 1500 },
+  { key: '1500-3000', en: 'EGP 1,500 – 3,000', ar: 'من 1,500 إلى 3,000 جنيه', test: (p) => p.price >= 1500 && p.price <= 3000 },
+  { key: '3000-5000', en: 'EGP 3,000 – 5,000', ar: 'من 3,000 إلى 5,000 جنيه', test: (p) => p.price > 3000 && p.price <= 5000 },
+  { key: 'o5000', en: 'Over EGP 5,000', ar: 'أكتر من 5,000 جنيه', test: (p) => p.price > 5000 },
 ];
 
 const durations = [
-  { key: 'all', en: 'Any Duration', ar: 'أي مدة', test: () => true },
+  { key: 'all', en: 'Any', ar: 'الكل', test: () => true },
   { key: '1', en: '1 Day', ar: 'يوم واحد', test: (p) => p.days === 1 },
   { key: '2-3', en: '2–3 Days', ar: '2 إلى 3 أيام', test: (p) => p.days >= 2 && p.days <= 3 },
   { key: '4+', en: '4+ Days', ar: '4 أيام أو أكتر', test: (p) => p.days >= 4 },
@@ -49,6 +55,15 @@ const sortOptions = [
   { key: 'rating', en: 'Top Rated', ar: 'الأعلى تقييماً' },
 ];
 
+const destinations = [
+  { key: 'all', en: 'Any', ar: 'الكل' },
+  ...Array.from(new Map(packages.map((p) => [p.gov, p])).values()).map((p) => ({
+    key: p.gov,
+    en: p.locationEn,
+    ar: p.locationAr,
+  })),
+];
+
 function FeaturedPackage({ pkg, isArabic }) {
   const name = isArabic ? pkg.nameAr : pkg.nameEn;
   const places = isArabic ? pkg.placesAr : pkg.placesEn;
@@ -56,7 +71,7 @@ function FeaturedPackage({ pkg, isArabic }) {
   return (
     <Link
       to={`/packages/${pkg.id}`}
-      className="pk-reveal group relative grid overflow-hidden rounded-[2rem] bg-[var(--wasla-primary-dark)] text-white shadow-xl shadow-[var(--wasla-shadow-hover)] md:grid-cols-5"
+      className="pk-reveal pk-still group relative grid overflow-hidden rounded-[2rem] bg-[var(--wasla-primary-dark)] text-white shadow-xl shadow-[var(--wasla-shadow-hover)] md:grid-cols-5"
     >
       <div className="relative min-h-[240px] md:col-span-3">
         <CoverImage gov={pkg.gov} alt={name} width={1200} image={pkg.image} credit={pkg.imageCredit} showCredit={false} />
@@ -101,6 +116,7 @@ function PackagesPage() {
   const [sort, setSort] = useState('default');
   const [priceKey, setPriceKey] = useState('all');
   const [durationKey, setDurationKey] = useState('all');
+  const [govKey, setGovKey] = useState('all');
 
   const priceRange = priceRanges.find((r) => r.key === priceKey);
   const duration = durations.find((d) => d.key === durationKey);
@@ -114,7 +130,8 @@ function PackagesPage() {
           (!q || hay.includes(q)) &&
           (category === 'all' || p.tags.includes(category)) &&
           priceRange.test(p) &&
-          duration.test(p)
+          duration.test(p) &&
+          (govKey === 'all' || p.gov === govKey)
         );
       })
       .sort((a, b) => {
@@ -123,7 +140,7 @@ function PackagesPage() {
         if (sort === 'rating') return b.rating - a.rating;
         return 0;
       });
-  }, [search, category, priceRange, duration, sort]);
+  }, [search, category, priceRange, duration, govKey, sort]);
 
   const featured = useMemo(
     () => [...packages].sort((a, b) => b.reviews - a.reviews)[0],
@@ -138,13 +155,19 @@ function PackagesPage() {
     key === 'all' ? packages.length : packages.filter((p) => p.tags.includes(key)).length;
 
   const hasFilters =
-    search.trim() || category !== 'all' || priceKey !== 'all' || durationKey !== 'all' || sort !== 'default';
+    search.trim() ||
+    category !== 'all' ||
+    priceKey !== 'all' ||
+    durationKey !== 'all' ||
+    govKey !== 'all' ||
+    sort !== 'default';
 
   const reset = () => {
     setSearch('');
     setCategory('all');
     setPriceKey('all');
     setDurationKey('all');
+    setGovKey('all');
     setSort('default');
     setPage(1);
   };
@@ -168,11 +191,19 @@ function PackagesPage() {
       label: isArabic ? duration.ar : duration.en,
       clear: () => setDurationKey('all'),
     },
+    govKey !== 'all' && {
+      key: 'gov',
+      label: (() => {
+        const g = destinations.find((x) => x.key === govKey);
+        return isArabic ? g.ar : g.en;
+      })(),
+      clear: () => setGovKey('all'),
+    },
     search.trim() && { key: 'q', label: `“${search.trim()}”`, clear: () => setSearch('') },
   ].filter(Boolean);
 
   const avgRating = (packages.reduce((s, p) => s + p.rating, 0) / packages.length).toFixed(1);
-  const destinations = new Set(packages.map((p) => p.gov)).size;
+  const destinationCount = new Set(packages.map((p) => p.gov)).size;
 
   const trust = [
     { icon: BadgeCheck, en: 'Curated by local experts', ar: 'مختارة بعناية من خبراء محليين' },
@@ -184,7 +215,7 @@ function PackagesPage() {
   return (
     <div className="packages-theme bg-[var(--wasla-background)] pb-20 text-[var(--wasla-text)]">
       {/* ---------- Hero ---------- */}
-      <section className="group relative isolate overflow-hidden bg-[var(--wasla-primary-dark)]">
+      <section className="pk-still relative isolate overflow-hidden bg-[var(--wasla-primary-dark)]">
         <CoverImage gov="giza" alt="Egypt" width={1800} showCredit={false} />
         <div className="absolute inset-0 bg-gradient-to-b from-[#071727]/80 via-[#102B40]/60 to-[var(--wasla-background)]" />
         <div className="pointer-events-none absolute -top-24 h-72 w-72 rounded-full bg-[var(--wasla-accent)]/25 blur-3xl ltr:-right-20 rtl:-left-20" />
@@ -247,7 +278,7 @@ function PackagesPage() {
           <dl className="pk-reveal mt-10 flex flex-wrap gap-x-10 gap-y-4 text-white" style={{ animationDelay: '320ms' }}>
             {[
               [packages.length, isArabic ? 'باقة مميزة' : 'Packages'],
-              [destinations, isArabic ? 'وجهة' : 'Destinations'],
+              [destinationCount, isArabic ? 'وجهة' : 'Destinations'],
               [avgRating, isArabic ? 'متوسط التقييم' : 'Avg. rating'],
             ].map(([n, label]) => (
               <div key={label}>
@@ -313,58 +344,55 @@ function PackagesPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-3 shadow-sm">
-          <span className="flex items-center gap-2 px-2 text-sm font-bold text-[var(--wasla-muted)]">
+          <span className="flex h-11 items-center gap-2 px-2 text-sm font-bold text-[var(--wasla-muted)]">
             <SlidersHorizontal size={16} />
             {isArabic ? 'تصفية' : 'Filters'}
           </span>
 
-          <select
+          <FilterSelect
+            icon={MapPin}
+            label={isArabic ? 'الوجهة:' : 'Destination:'}
+            value={govKey}
+            options={destinations.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
+            onChange={(k) => {
+              setGovKey(k);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            icon={Banknote}
+            label={isArabic ? 'السعر:' : 'Price:'}
             value={priceKey}
-            onChange={(e) => {
-              setPriceKey(e.target.value);
+            options={priceRanges.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
+            onChange={(k) => {
+              setPriceKey(k);
               setPage(1);
             }}
-            aria-label={isArabic ? 'السعر' : 'Price'}
-            className="pk-select"
-          >
-            {priceRanges.map((r) => (
-              <option key={r.key} value={r.key}>
-                {isArabic ? r.ar : r.en}
-              </option>
-            ))}
-          </select>
-
-          <select
+          />
+          <FilterSelect
+            icon={Clock}
+            label={isArabic ? 'المدة:' : 'Duration:'}
             value={durationKey}
-            onChange={(e) => {
-              setDurationKey(e.target.value);
+            options={durations.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
+            onChange={(k) => {
+              setDurationKey(k);
               setPage(1);
             }}
-            aria-label={isArabic ? 'المدة' : 'Duration'}
-            className="pk-select"
-          >
-            {durations.map((d) => (
-              <option key={d.key} value={d.key}>
-                {isArabic ? d.ar : d.en}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
-              setPage(1);
-            }}
-            aria-label={isArabic ? 'الترتيب' : 'Sort'}
-            className="pk-select ms-auto"
-          >
-            {sortOptions.map((s) => (
-              <option key={s.key} value={s.key}>
-                {isArabic ? s.ar : s.en}
-              </option>
-            ))}
-          </select>
+          />
+          <div className="ms-auto">
+            <FilterSelect
+              icon={ArrowDownUp}
+              label={isArabic ? 'الترتيب:' : 'Sort:'}
+              value={sort}
+              defaultKey="default"
+              align="end"
+              options={sortOptions.map((o) => ({ key: o.key, label: isArabic ? o.ar : o.en }))}
+              onChange={(k) => {
+                setSort(k);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
 
         {hasFilters && (
