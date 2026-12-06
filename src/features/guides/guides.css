@@ -61,8 +61,50 @@
   border-color: rgba(242, 106, 46, 0.45);
 }
 
+/* Cards that hold controls (booking card, search bar) should not jump on hover */
+.wg-card.wg-static:hover {
+  transform: none;
+}
+
 /* Focus ring for keyboard accessibility */
 .wg-focus:focus-visible {
   outline: 2px solid var(--wg-accent);
   outline-offset: 2px;
+}
+
+/* Custom dropdown list: pop-in animation + slim scrollbar */
+.wg-pop {
+  animation: wg-pop 0.16s ease-out;
+  transform-origin: top;
+}
+
+@keyframes wg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wg-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-pop {
+    animation: none;
+  }
+}
+
+/* Native date picker popup follows light / dark mode */
+.wg input[type='date'] {
+  color-scheme: light;
+}
+
+.dark .wg input[type='date'] {
+  color-scheme: dark;
 }

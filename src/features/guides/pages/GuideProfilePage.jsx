@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-    ArrowLeft, Briefcase, Calendar, CheckCircle2,
-    ChevronDown, MapPin, ShieldCheck, Star, Users,
+    ArrowLeft, Briefcase, Calendar, CalendarDays, CheckCircle2,
+    MapPin, Minus, Plus, ShieldCheck, Star, Users, Zap,
 } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import GuideCard from '../components/GuideCard.jsx';
@@ -10,9 +10,11 @@ import GuidePhoto from '../components/GuidePhoto.jsx';
 import {
     TEXT, guideCity, guideName, languageNames,
     loadFavorites, pick, saveFavorites,
+    addBooking, hasPendingBooking,
 } from '../guideUtils.js';
 import { getGuideById, getGuides } from '../services/guidesService.js';
 import '../guides.css';
+
 function today() {
     const d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -28,10 +30,296 @@ function Chip({ children, icon: Icon }) {
     );
 }
 
+const MAX_DAYS = 30;
+const MAX_TRAVELERS = 10;
+
+// Strings that are specific to this card (the shared ones come from TEXT)
+const T = {
+  en: {
+    startDate: 'Start date',
+    days: 'Number of days',
+    travelers: 'Travelers',
+    total: 'Total',
+    currency: 'EGP',
+    past: 'The date cannot be in the past.',
+    duplicate: 'You already have a pending request with this guide on this date.',
+    sentTitle: 'Request sent!',
+    sentText: (name) => `${name} will review your request and confirm soon.`,
+    guide: 'Guide',
+    date: 'Date',
+    duration: 'Duration',
+    pending: 'Pending',
+    status: 'Status',
+    another: 'Book another date',
+    day: (n) => (n === 1 ? '1 day' : `${n} days`),
+  },
+  ar: {
+    startDate: 'تاريخ البداية',
+    days: 'عدد الأيام',
+    travelers: 'عدد الأشخاص',
+    total: 'الإجمالي',
+    currency: 'ج.م',
+    past: 'لا يمكن اختيار تاريخ في الماضي.',
+    duplicate: 'لديك طلب معلّق مع هذا المرشد في نفس التاريخ.',
+    sentTitle: 'تم إرسال الطلب!',
+    sentText: (name) => `سيراجع ${name} طلبك ويؤكده قريبًا.`,
+    guide: 'المرشد',
+    date: 'التاريخ',
+    duration: 'المدة',
+    pending: 'قيد الانتظار',
+    status: 'الحالة',
+    another: 'احجز موعدًا آخر',
+    day: (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`),
+  },
+};
+
+function Field({ icon: Icon, label, children }) {
+  return (
+    <div>
+      <p className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-[var(--wg-muted)]">
+        <Icon size={14} className="text-[var(--wg-accent)]" />
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function Stepper({ value, onChange, min, max, label }) {
+  const btn =
+    'wg-focus flex h-9 w-9 items-center justify-center rounded-lg text-[var(--wg-ink)] transition hover:bg-[var(--wg-chip)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent';
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex h-12 items-center justify-between rounded-xl border border-[var(--wg-line)] bg-[var(--wg-bg)] px-1.5"
+    >
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onChange(value - 1)}
+        disabled={value <= min}
+        aria-label={`- ${label}`}
+      >
+        <Minus size={16} />
+      </button>
+      <span className="text-sm font-bold" aria-live="polite">
+        {value}
+      </span>
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onChange(value + 1)}
+        disabled={value >= max}
+        aria-label={`+ ${label}`}
+      >
+        <Plus size={16} />
+      </button>
+    </div>
+  );
+}
+
+function BookingCard({ guide, name, language }) {
+  const isArabic = language === 'ar';
+  const tx = TEXT[language] || TEXT.en;
+  const t = T[isArabic ? 'ar' : 'en'];
+
+  const [date, setDate] = useState('');
+  const [days, setDays] = useState(1);
+  const [travelers, setTravelers] = useState(1);
+  const [error, setError] = useState('');
+  const [booked, setBooked] = useState(null);
+
+  const pricePerDay = Number(guide.pricePerDay) || 0;
+  const total = pricePerDay * days;
+  const money = (n) =>
+    isArabic ? `${n.toLocaleString('en-US')} ${t.currency}` : `${t.currency} ${n.toLocaleString('en-US')}`;
+
+  const errorMessage =
+    error === 'date' ? tx.pickDate : error === 'past' ? t.past : error === 'duplicate' ? t.duplicate : '';
+
+  function formatDate(value) {
+    return new Date(`${value}T00:00:00`).toLocaleDateString(isArabic ? 'ar-EG' : 'en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  function handleBook(event) {
+    event.preventDefault();
+    if (!date) return setError('date');
+    if (date < today()) return setError('past');
+    if (hasPendingBooking(guide.id, date)) return setError('duplicate');
+
+    setError('');
+    const booking = addBooking({
+      guideId: guide.id,
+      guideNameEn: guide.nameEn,
+      guideNameAr: guide.nameAr,
+      date,
+      days,
+      travelers,
+      pricePerDay,
+      total,
+    });
+    setBooked(booking);
+  }
+
+  function reset() {
+    setBooked(null);
+    setDate('');
+    setDays(1);
+    setTravelers(1);
+    setError('');
+  }
+
+  return (
+    <div className="wg-card wg-static overflow-hidden rounded-3xl">
+      {/* Header: price + rating */}
+      <div className="bg-gradient-to-br from-[var(--wg-teal)] to-[var(--wg-teal-2)] px-6 py-5 text-white">
+        <p className="text-xs font-medium uppercase tracking-wider text-white/70">
+          {tx.bookThisGuide}
+        </p>
+        <p className="wg-serif mt-1 text-4xl font-bold">
+          {isArabic ? guide.pricePerDay : `${tx.currency} ${guide.pricePerDay}`}
+          <span className="text-base font-medium text-white/70"> {tx.perDay}</span>
+        </p>
+        {guide.rating != null && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-white/80">
+            <Star size={13} className="fill-[#f5b301] text-[#f5b301]" />
+            <span className="font-semibold text-white">{Number(guide.rating).toFixed(1)}</span>
+            {guide.reviewsCount != null && (
+              <span>
+                · {guide.reviewsCount} {tx.reviews}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
+
+      {booked ? (
+        /* Success state */
+        <div role="status" className="p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15">
+            <CheckCircle2 size={30} className="text-emerald-500" />
+          </div>
+          <h3 className="wg-serif mt-4 text-xl font-bold">{t.sentTitle}</h3>
+          <p className="mt-1 text-sm text-[var(--wg-muted)]">{t.sentText(name)}</p>
+
+          <dl className="mt-5 space-y-2.5 rounded-2xl bg-[var(--wg-chip)] p-4 text-sm">
+            {[
+              [t.guide, name],
+              [t.date, formatDate(booked.date)],
+              [t.duration, t.day(booked.days)],
+              [t.travelers, booked.travelers],
+              [t.total, money(booked.total)],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between gap-3">
+                <dt className="text-[var(--wg-muted)]">{k}</dt>
+                <dd className="font-semibold">{v}</dd>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 border-t border-dashed border-[var(--wg-line)] pt-2.5">
+              <dt className="text-[var(--wg-muted)]">{t.status}</dt>
+              <dd className="rounded-full bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                {t.pending}
+              </dd>
+            </div>
+          </dl>
+
+          <button
+            type="button"
+            onClick={reset}
+            className="wg-focus mt-5 h-11 w-full rounded-full border border-[var(--wg-accent)] text-sm font-semibold text-[var(--wg-accent)] transition hover:bg-[var(--wg-accent)] hover:text-white"
+          >
+            {t.another}
+          </button>
+        </div>
+      ) : (
+        /* Booking form */
+        <form onSubmit={handleBook} noValidate className="space-y-4 p-6">
+          <Field icon={Calendar} label={t.startDate}>
+            <label
+              className={`flex h-12 items-center gap-3 rounded-xl border bg-[var(--wg-bg)] px-4 transition focus-within:border-[var(--wg-accent)] ${
+                errorMessage ? 'border-red-500' : 'border-[var(--wg-line)]'
+              }`}
+            >
+              <span className="sr-only">{tx.selectDate}</span>
+              <input
+                type="date"
+                min={today()}
+                value={date}
+                onClick={(event) => {
+                  try {
+                    event.currentTarget.showPicker?.();
+                  } catch {
+                    // some browsers only allow showPicker from a real user gesture
+                  }
+                }}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setError('');
+                }}
+                className="wg-focus h-full w-full cursor-pointer bg-transparent text-sm text-[var(--wg-ink)] outline-none"
+              />
+            </label>
+            {errorMessage && (
+              <p role="alert" className="mt-2 text-xs font-medium text-red-500">
+                {errorMessage}
+              </p>
+            )}
+          </Field>
+
+          <Field icon={CalendarDays} label={t.days}>
+            <Stepper value={days} onChange={setDays} min={1} max={MAX_DAYS} label={t.days} />
+          </Field>
+
+          <Field icon={Users} label={t.travelers}>
+            <Stepper
+              value={travelers}
+              onChange={setTravelers}
+              min={1}
+              max={MAX_TRAVELERS}
+              label={t.travelers}
+            />
+          </Field>
+
+          {/* Price summary */}
+          <div className="space-y-2 border-t border-dashed border-[var(--wg-line)] pt-4 text-sm">
+            <div className="flex items-center justify-between text-[var(--wg-muted)]">
+              <span>
+                {money(pricePerDay)} × {t.day(days)}
+              </span>
+              <span>{money(total)}</span>
+            </div>
+            <div className="flex items-center justify-between text-base font-bold">
+              <span>{t.total}</span>
+              <span className="text-lg text-[var(--wg-accent)]">{money(total)}</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="wg-focus flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--wg-accent)] text-sm font-semibold text-white shadow-lg shadow-[var(--wg-accent)]/25 transition hover:bg-[var(--wg-accent-d)]"
+          >
+            <Zap size={16} />
+            {tx.bookNow}
+          </button>
+
+          <p className="flex items-center justify-center gap-1.5 text-xs text-[var(--wg-muted)]">
+            <ShieldCheck size={13} className="text-emerald-500" />
+            {tx.freeCancellation}
+          </p>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function GuideProfilePage() {
     const params = useParams();
-console.log('PARAMS:', params);
-const id = params.id ?? params.guideId ?? params.slug;
+    const id = params.id ?? params.guideId ?? params.slug;
     const { language } = usePreferences();
     const isArabic = language === 'ar';
     const tx = TEXT[language];
@@ -39,29 +327,33 @@ const id = params.id ?? params.guideId ?? params.slug;
     const [guide, setGuide] = useState(null);
     const [allGuides, setAllGuides] = useState([]);
     const [loading, setLoading] = useState(true);
-
-    const [date, setDate] = useState('');
-    const [travelers, setTravelers] = useState(1);
-    const [error, setError] = useState(false);
-    const [booked, setBooked] = useState(null);
     const [favorites, setFavorites] = useState(loadFavorites);
-useEffect(() => {
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
 
     Promise.all([getGuideById(id), getGuides()])
-        .then(([found, list]) => {
-            if (!active) return;
-            setGuide(found);
-            setAllGuides(list);
-        })
-        .catch(() => active && setGuide(null))
-        .finally(() => active && setLoading(false));
+      .then(([found, list]) => {
+        if (!active) return;
+        setGuide(found);
+        setAllGuides(list);
+      })
+      .catch(() => {
+        if (active) setGuide(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
-        active = false;
+      active = false;
     };
-}, [id]);
+  }, [id]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
 
     const related = useMemo(
         () =>
@@ -116,24 +408,6 @@ useEffect(() => {
     const name = guideName(guide, isArabic);
     const city = guideCity(guide, isArabic);
     const langs = languageNames(guide, language);
-
-    function handleBook(event) {
-        event.preventDefault();
-        if (!date) {
-            setError(true);
-            return;
-        }
-        setError(false);
-        const formatted = new Date(`${date}T00:00:00`).toLocaleDateString(
-            isArabic ? 'ar-EG' : 'en-GB',
-            { day: 'numeric', month: 'long', year: 'numeric' }
-        );
-        setBooked({ date: formatted });
-    }
-
-    const price = isArabic
-        ? `${guide.pricePerDay} ${tx.perDay}`
-        : `${tx.currency} ${guide.pricePerDay} ${tx.perDay}`;
 
     return (
         <div className="wg min-h-screen pb-20 pt-6">
@@ -219,86 +493,14 @@ useEffect(() => {
                         </div>
                     </div>
 
-                    {/* Booking card */}
+                    {/* Booking card (key resets the form when you open another guide) */}
                     <aside className="lg:sticky lg:top-24 lg:self-start">
-                        <form onSubmit={handleBook} className="wg-card rounded-3xl p-6" noValidate>
-                            <h2 className="wg-serif text-xl font-bold">{tx.bookThisGuide}</h2>
-                            <p className="wg-serif mt-2 text-4xl font-bold text-[var(--wg-accent)]">
-                                {isArabic ? guide.pricePerDay : `${tx.currency} ${guide.pricePerDay}`}
-                                <span className="text-base font-medium text-[var(--wg-muted)]">
-                                    {' '}
-                                    {tx.perDay}
-                                </span>
-                            </p>
-
-                            <label className="mt-5 flex h-12 items-center gap-3 rounded-xl border border-[var(--wg-line)] bg-[var(--wg-bg)] px-4">
-                                <Calendar size={18} className="shrink-0 text-[var(--wg-muted)]" />
-                                <span className="sr-only">{tx.selectDate}</span>
-                                <input
-                                    type="date"
-                                    min={today()}
-                                    value={date}
-                                    onChange={(event) => {
-                                        setDate(event.target.value);
-                                        setError(false);
-                                        setBooked(null);
-                                    }}
-                                    className="wg-focus h-full w-full bg-transparent text-sm text-[var(--wg-ink)] outline-none"
-                                />
-                            </label>
-                            {error && (
-                                <p role="alert" className="mt-2 text-xs font-medium text-red-500">
-                                    {tx.pickDate}
-                                </p>
-                            )}
-
-                            <label className="relative mt-3 flex h-12 items-center gap-3 rounded-xl border border-[var(--wg-line)] bg-[var(--wg-bg)] px-4">
-                                <Users size={18} className="shrink-0 text-[var(--wg-muted)]" />
-                                <select
-                                    value={travelers}
-                                    onChange={(event) => {
-                                        setTravelers(Number(event.target.value));
-                                        setBooked(null);
-                                    }}
-                                    className="wg-focus h-full w-full cursor-pointer appearance-none bg-transparent pe-6 text-sm text-[var(--wg-ink)] outline-none"
-                                >
-                                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                                        <option key={n} value={n}>
-                                            {tx.travelers(n)}
-                                        </option>
-                                    ))}
-                                </select>
-                                <ChevronDown
-                                    size={16}
-                                    className="pointer-events-none absolute end-4 text-[var(--wg-muted)]"
-                                />
-                            </label>
-
-                            <button
-                                type="submit"
-                                className="wg-focus mt-5 h-12 w-full rounded-full bg-[var(--wg-accent)] text-sm font-semibold text-white transition hover:bg-[var(--wg-accent-d)]"
-                            >
-                                {tx.bookNow}
-                            </button>
-                            <p className="mt-3 text-center text-xs text-[var(--wg-muted)]">
-                                {tx.freeCancellation}
-                            </p>
-
-                            {booked && (
-                                <div
-                                    role="status"
-                                    className="mt-4 flex gap-3 rounded-xl bg-[var(--wg-chip)] p-4 text-sm"
-                                >
-                                    <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-[var(--wg-accent)]" />
-                                    <div>
-                                        <p className="font-semibold">{tx.requestSent}</p>
-                                        <p className="mt-1 text-xs leading-6 text-[var(--wg-muted)]">
-                                            {tx.requestSentText(name, booked.date, travelers, price)}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-                        </form>
+                        <BookingCard
+                            key={guide.id}
+                            guide={guide}
+                            name={name}
+                            language={language}
+                        />
                     </aside>
                 </div>
 

@@ -1,9 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, SearchX, ChevronDown, ArrowRight } from 'lucide-react';
+import {
+    Search, SearchX, ArrowRight, ChevronDown, Check,
+    MapPin, Globe, ArrowUpDown,
+} from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import GuideCard from '../components/GuideCard.jsx';
-import GuidePhoto from '../components/GuidePhoto.jsx';
 import Skyline from '../components/Skyline.jsx';
 
 
@@ -32,23 +34,164 @@ const SORTERS = {
     experience: (a, b) => b.experienceYears - a.experienceYears,
 };
 
-function Select({ value, onChange, label, children, className = '' }) {
-    return (
-        <label className={`relative block ${className}`}>
-            <span className="sr-only">{label}</span>
-            <select
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                className="wg-focus h-12 w-full cursor-pointer appearance-none rounded-full border border-[var(--wg-line)] bg-[var(--wg-card)] ps-4 pe-10 text-sm font-medium text-[var(--wg-ink)]"
-            >
-                {children}
-            </select>
-            <ChevronDown
-                size={16}
-                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[var(--wg-muted)]"
-            />
-        </label>
-    );
+/**
+ * Custom dropdown that replaces the browser's default <select>.
+ *
+ * options: [{ value, label }]
+ * Works with mouse, keyboard (arrows / Home / End / Enter / Space / Esc),
+ * closes when you click outside, and follows dark mode + RTL via the --wg-* tokens.
+ */
+function Select({ value, onChange, options, label, icon: Icon, className = '' }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const listRef = useRef(null);
+  const listId = useId();
+
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value)
+  );
+  const selected = options[selectedIndex];
+
+  // Close when clicking / tapping outside
+  useEffect(() => {
+    if (!open) return undefined;
+    function handlePointerDown(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [open]);
+
+  // Keep the highlighted option visible inside the scrolling list
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    listRef.current.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [open, active]);
+
+  function openList() {
+    setActive(selectedIndex);
+    setOpen(true);
+  }
+
+  function choose(index) {
+    const option = options[index];
+    if (option) onChange(option.value);
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
+
+  function handleKeyDown(event) {
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        if (!open) openList();
+        else setActive((i) => Math.min(i + 1, options.length - 1));
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        if (!open) openList();
+        else setActive((i) => Math.max(i - 1, 0));
+        break;
+      case 'Home':
+        if (open) {
+          event.preventDefault();
+          setActive(0);
+        }
+        break;
+      case 'End':
+        if (open) {
+          event.preventDefault();
+          setActive(options.length - 1);
+        }
+        break;
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        if (!open) openList();
+        else choose(active);
+        break;
+      case 'Escape':
+        if (open) {
+          event.preventDefault();
+          setOpen(false);
+        }
+        break;
+      case 'Tab':
+        setOpen(false);
+        break;
+      default:
+        break;
+    }
+  }
+
+  return (
+    <div ref={rootRef} className={`relative ${className}`}>
+      <button
+        ref={buttonRef}
+        type="button"
+        role="combobox"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={handleKeyDown}
+        className={`wg-focus flex h-12 w-full items-center gap-2 rounded-full border bg-[var(--wg-card)] px-4 text-start text-sm font-medium text-[var(--wg-ink)] transition hover:border-[var(--wg-accent)] ${
+          open ? 'border-[var(--wg-accent)]' : 'border-[var(--wg-line)]'
+        }`}
+      >
+        {Icon && <Icon size={16} className="shrink-0 text-[var(--wg-accent)]" />}
+        <span className="flex-1 truncate">{selected?.label}</span>
+        <ChevronDown
+          size={16}
+          className={`shrink-0 text-[var(--wg-muted)] transition-transform duration-200 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          className="wg-pop wg-scroll absolute start-0 top-full z-50 mt-2 max-h-72 min-w-full overflow-auto rounded-2xl border border-[var(--wg-line)] bg-[var(--wg-card)] p-1.5 shadow-[var(--wg-shadow)]"
+        >
+          {options.map((option, index) => {
+            const isSelected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setActive(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(index)}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                  index === active ? 'bg-[var(--wg-chip)]' : ''
+                } ${
+                  isSelected
+                    ? 'font-semibold text-[var(--wg-accent)]'
+                    : 'text-[var(--wg-ink)]'
+                }`}
+              >
+                <span className="truncate">{option.label}</span>
+                {isSelected && <Check size={15} className="shrink-0" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function GuidesPage() {
@@ -98,9 +241,28 @@ function GuidesPage() {
     const languageOptions = useMemo(() => {
         const codes = new Set(guides.flatMap((g) => g.languages));
         return [...codes]
-            .map((code) => ({ value: code, label: LANGUAGE_NAMES[language][code]?? code }))
+            .map((code) => ({ value: code, label: LANGUAGE_NAMES[language][code] ?? code }))
             .sort((a, b) => a.label.localeCompare(b.label, language));
     }, [guides, language]);
+
+    // Options for the custom dropdowns: [{ value, label }]
+    const cityChoices = useMemo(
+        () => [{ value: 'all', label: tx.allCities }, ...cities],
+        [cities, tx]
+    );
+    const languageChoices = useMemo(
+        () => [{ value: 'all', label: tx.allLanguages }, ...languageOptions],
+        [languageOptions, tx]
+    );
+    const sortChoices = useMemo(
+        () => [
+            { value: 'rating', label: tx.sortRating },
+            { value: 'priceLow', label: tx.sortPriceLow },
+            { value: 'priceHigh', label: tx.sortPriceHigh },
+            { value: 'experience', label: tx.sortExperience },
+        ],
+        [tx]
+    );
 
     const results = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -177,7 +339,7 @@ function GuidesPage() {
                 <form
                     role="search"
                     onSubmit={(event) => event.preventDefault()}
-                    className="wg-card relative z-10 mx-auto -mt-10 flex max-w-5xl flex-col gap-3 rounded-[2rem] p-3 sm:flex-row sm:items-center sm:rounded-full"
+                    className="wg-card wg-static relative z-10 mx-auto -mt-10 flex max-w-5xl flex-col gap-3 rounded-[2rem] p-3 sm:flex-row sm:items-center sm:rounded-full"
                 >
                     <label className="flex h-12 shrink-0 items-center gap-3 rounded-full bg-[var(--wg-chip)] px-5 sm:flex-1">
                         <Search size={18} className="shrink-0 text-[var(--wg-muted)]" />
@@ -194,30 +356,20 @@ function GuidesPage() {
                     <Select
                         value={city}
                         onChange={update(setCity)}
+                        options={cityChoices}
                         label={tx.allCities}
-                        className="sm:w-44"
-                    >
-                        <option value="all">{tx.allCities}</option>
-                        {cities.map((c) => (
-                            <option key={c.value} value={c.value}>
-                                {c.label}
-                            </option>
-                        ))}
-                    </Select>
+                        icon={MapPin}
+                        className="sm:w-48"
+                    />
 
                     <Select
                         value={lang}
                         onChange={update(setLang)}
+                        options={languageChoices}
                         label={tx.allLanguages}
-                        className="sm:w-44"
-                    >
-                        <option value="all">{tx.allLanguages}</option>
-                        {languageOptions.map((l) => (
-                            <option key={l.value} value={l.value}>
-                                {l.label}
-                            </option>
-                        ))}
-                    </Select>
+                        icon={Globe}
+                        className="sm:w-48"
+                    />
 
                     <button
                         type="submit"
@@ -243,14 +395,11 @@ function GuidesPage() {
                         <Select
                             value={sort}
                             onChange={setSort}
+                            options={sortChoices}
                             label={tx.sortBy}
-                            className="w-48"
-                        >
-                            <option value="rating">{tx.sortRating}</option>
-                            <option value="priceLow">{tx.sortPriceLow}</option>
-                            <option value="priceHigh">{tx.sortPriceHigh}</option>
-                            <option value="experience">{tx.sortExperience}</option>
-                        </Select>
+                            icon={ArrowUpDown}
+                            className="w-52"
+                        />
                     </div>
                 </div>
 

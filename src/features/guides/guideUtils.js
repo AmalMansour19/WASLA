@@ -162,3 +162,105 @@ export function saveFavorites(ids) {
         // Favorites still work for the current session.
     }
 }
+
+/**
+ * Guide bookings stored in localStorage.
+ *
+ * A booking looks like:
+ * {
+ *   id, guideId, guideNameEn, guideNameAr,
+ *   date: 'YYYY-MM-DD', days, travelers, pricePerDay, total,
+ *   status: 'pending' | 'confirmed' | 'rejected',
+ *   createdAt: ISO string
+ * }
+ *
+ * "expired" is NOT stored. It is calculated: a booking that is still
+ * pending after its date has passed. Use getBookingStatus(booking) everywhere
+ * you show a status, so it always stays correct without any extra work.
+ */
+
+export const BOOKINGS_KEY = 'wasla-guide-bookings';
+const CHANGE_EVENT = 'wasla-guide-bookings-changed';
+
+/** Today as YYYY-MM-DD in the user's local time zone. */
+export function todayISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+}
+
+export function loadBookings() {
+    try {
+        const raw = localStorage.getItem(BOOKINGS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveBookings(list) {
+    try {
+        localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
+    } catch {
+        // storage full or blocked: nothing else we can do in a demo
+    }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function addBooking(data) {
+    const booking = {
+        id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        ...data,
+    };
+    saveBookings([booking, ...loadBookings()]);
+    return booking;
+}
+
+export function updateBookingStatus(id, status) {
+    saveBookings(
+        loadBookings().map((b) => (b.id === id ? { ...b, status } : b))
+    );
+}
+
+/** pending -> expired once the booking date is in the past. */
+export function getBookingStatus(booking) {
+    if (booking.status === 'pending' && booking.date < todayISO()) {
+        return 'expired';
+    }
+    return booking.status;
+}
+
+export function hasPendingBooking(guideId, date) {
+    return loadBookings().some(
+        (b) =>
+            b.guideId === guideId &&
+            b.date === date &&
+            getBookingStatus(b) === 'pending'
+    );
+}
+
+/** Counts for the stat cards: total / pending / confirmed / rejected / expired. */
+export function bookingStats(list) {
+    const stats = { total: list.length, pending: 0, confirmed: 0, rejected: 0, expired: 0 };
+    list.forEach((b) => {
+        const status = getBookingStatus(b);
+        if (status in stats && status !== 'total') stats[status] += 1;
+    });
+    return stats;
+}
+
+/**
+ * Call `callback` whenever bookings change (same tab or another tab).
+ * Returns an unsubscribe function, so it can be returned from useEffect.
+ */
+export function subscribeToBookings(callback) {
+    window.addEventListener(CHANGE_EVENT, callback);
+    window.addEventListener('storage', callback);
+    return () => {
+        window.removeEventListener(CHANGE_EVENT, callback);
+        window.removeEventListener('storage', callback);
+    };
+}
