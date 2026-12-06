@@ -1,394 +1,229 @@
-import { useEffect, useRef, useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
+
+import {
   ArrowLeft,
+  ArrowRight,
   MapPin,
-  ShieldCheck,
-  Star,
-  Headset,
   Compass,
-  Clock3,
   CheckCircle2,
-  Route,
-  CalendarCheck,
-  UserCheck,
-  ChevronDown,
+  Star,
+  Pause,
+  Play,
+  Clock3,
+  ShieldCheck,
   Globe2,
+  Headset,
+  Sparkles,
   Heart,
+  CalendarDays,
 } from "lucide-react";
 
 import { governorates } from "../../../data/places";
+import placesData from "../../../data/places-with-images.json";
+
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
-import { packages, daysLabel } from "../../packages/packagesShared.jsx";
 
-/* -------------------- Scroll Reveal -------------------- */
+import { packages } from "../../packages/packagesShared.jsx";
+import { getGuides } from "../../guides/services/guidesService.js";
+import GuideCard from "../../guides/components/GuideCard.jsx";
 
-function useScrollReveal() {
-  const elementRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+import { getDestinationMeta } from "../../places/data/mockDestinationMeta.js";
+import { getCategoryLabel } from "../../places/utils/categoryTranslations.js";
 
-  useEffect(() => {
-    const element = elementRef.current;
-
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(element);
-        }
-      },
-      {
-        threshold: 0.12,
-      }
-    );
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
-
-  return {
-    ref: elementRef,
-    className: `scroll-reveal ${isVisible ? "is-visible" : ""}`,
-  };
-}
-
-/* -------------------- Translations -------------------- */
+/* =====================================================
+   TRANSLATIONS
+===================================================== */
 
 const translations = {
   en: {
     hero: {
-      badge: "Discover Egypt",
-      title: "Discover Egypt ",
-      title2:"Your Way",
-      description:
-        "Explore amazing places, plan your trip, and discover unforgettable experiences across Egypt.",
-      exploreButton: "Explore Destinations",
-      guideButton: "Meet Our Guides",
+      eyebrow: "A journey through Egypt",
+      explore: "Explore destinations",
+      packages: "Find your trip",
     },
-
-    destinations: {
-      eyebrow: "Explore Egypt",
-      title: "Popular Destinations",
-      description: "Discover the places that make Egypt unforgettable.",
+    discover: {
+      eyebrow: "Start exploring",
+      title: "Where will Egypt take you?",
+      description:
+        "Every destination has a different rhythm. Choose a place and start discovering what makes it special.",
+      all: "Explore all destinations",
       country: "Egypt",
-      discover: "Discover More",
-      viewAll: "View All Destinations",
+      open: "Explore destination",
     },
-
+    places: {
+      eyebrow: "Places worth discovering",
+      title: "Find your next favorite place.",
+      description:
+        "From ancient landmarks to hidden gems, explore remarkable places across Egypt.",
+      all: "Explore all places",
+      details: "Discover place",
+      rating: "Rating",
+      price: "Entry price",
+      reviews: "Reviews",
+    },
     guides: {
-      eyebrow: "Discover Local Experiences",
-      title: "Meet Your Local Guide",
-      description:
-        "Experience Egypt beyond the usual tourist spots. Discover its history, culture, and hidden gems through the knowledge of local guides.",
-      rating: "Customer Rating",
-      features: [
-        {
-          title: "Local Knowledge",
-          description:
-            "Learn the stories and history behind every destination.",
-        },
-        {
-          title: "Authentic Experiences",
-          description:
-            "Discover local culture and places beyond the usual routes.",
-        },
-        {
-          title: "Trusted Guides",
-          description:
-            "Connect with guides who help make your journey memorable.",
-        },
-      ],
-      button: "Meet Our Guides",
+      featuredEyebrow: "Discover Egypt with locals",
+      featuredTitle: "Meet Your Local Guide",
+      featuredDescription:
+        "Find a local expert who knows the hidden details and brings every destination to life.",
+      all: "Explore all guides",
+      empty: "New local guides are coming soon",
     },
-
     packages: {
-      eyebrow: "Travel Your Way",
-      title: "Tour Packages",
+      eyebrow: "Make it a journey",
+      title: "Trips worth looking forward to.",
       description:
-        "Explore our selected travel experiences and discover Egypt.",
-      featured: "Featured Package",
-      startingFrom: "Starting from",
-      viewDetails: "View Package Details",
-      allPackages: "All Packages",
-      available: "Available Package",
-      perPerson: "Per person",
+        "Explore available tour packages, compare what is included, and find an itinerary that fits the way you want to travel.",
+      all: "View all packages",
+      featured: "Featured trip",
+      package: "Tour package",
+      duration: "Duration",
+      from: "Starting from",
+      person: "Per person",
+      available: "Available package",
+      details: "View trip details",
       currency: "EGP",
-      placesIncluded: "Places included",
-      browseButton: "Browse Packages",
+      empty: "New travel packages are coming soon",
     },
-
-    howItWorks: {
-      eyebrow: "Simple & Easy",
-      title: "How WASLA Works",
+    how: {
+      eyebrow: "Your journey, connected",
+      title: "From inspiration to itinerary.",
       description:
-        "Everything you need to plan your Egyptian adventure in a few simple steps.",
-      step: "Step",
+        "WASLA brings the pieces of your trip together, so you can move from discovering Egypt to planning your own experience.",
       steps: [
-        {
-          title: "Explore Destinations",
-          description:
-            "Discover Egypt's amazing destinations and find the places you want to visit.",
-        },
-        {
-          title: "Choose Your Experience",
-          description:
-            "Find trusted guides and explore tour packages that suit your interests.",
-        },
-        {
-          title: "Plan Your Trip",
-          description:
-            "Organize your travel details and get ready for an unforgettable journey.",
-        },
+        ["Discover", "Browse destinations and learn about the places you would love to visit."],
+        ["Choose", "Explore tour packages and find local guides for your interests."],
+        ["Plan", "Review your options and organize the next steps of your journey."],
       ],
     },
-
-    planning: {
-      eyebrow: "Make It Yours",
-      title: "Plan Your Perfect Trip",
+    why: {
+      eyebrow: "Why WASLA",
+      title: "More than a list of places.",
       description:
-        "Discover amazing experiences and explore tour packages that match your interests and travel style.",
-      features: [
-        "Discover amazing destinations across Egypt.",
-        "Find local guides and authentic experiences.",
-        "Choose tour packages that suit your interests.",
-        "Organize your next adventure easily.",
+        "WASLA connects destination discovery, local guides, and tour packages in one place to make exploring Egypt easier to navigate.",
+      items: [
+        ["Explore in one place", "Discover destinations, guides, and trips through one platform."],
+        ["Local perspectives", "Find guides who can bring more context to the places you visit."],
+        ["Choices that fit you", "Explore different destinations and available travel packages."],
+        ["Plan with clarity", "See useful trip information before deciding what comes next."],
       ],
-      button: "Start Planning",
     },
-
-    whyUs: {
-      eyebrow: "The WASLA Difference",
-      title: "Why Choose WASLA?",
+    stats: {
+      places: "Places to discover",
+      governorates: "Governorates",
+      guides: "Local guides",
+      packages: "Travel packages",
+    },
+    cta: {
+      eyebrow: "Your Egypt story starts here",
+      title: "Ready to see Egypt differently?",
       description:
-        "We make discovering Egypt and planning your journey easier and more enjoyable.",
-      features: [
-        {
-          title: "Trusted & Verified Guides",
-          description:
-            "Discover local guides and learn more about their experiences.",
-        },
-        {
-          title: "Curated Tour Packages",
-          description: "Explore selected travel experiences across Egypt.",
-        },
-        {
-          title: "Helpful Customer Support",
-          description:
-            "Get help whenever you need it during your planning journey.",
-        },
-        {
-          title: "Easy Trip Planning",
-          description:
-            "Find destinations and organize your travel experience in one place.",
-        },
-      ],
-    },
-
-    faq: {
-      eyebrow: "Need Help?",
-      title: "Frequently Asked Questions",
-      description: "Some answers to help you plan your trip.",
-      questions: [
-        {
-          question: "What is WASLA?",
-          answer:
-            "WASLA helps travelers discover destinations in Egypt, explore tour packages, and find local guides.",
-        },
-        {
-          question: "How can I find a tour guide?",
-          answer:
-            "Visit the Guides page to discover local guides and learn more about their experiences.",
-        },
-        {
-          question: "Can I explore destinations before choosing a package?",
-          answer:
-            "Yes. You can browse destinations and places before deciding which experience is right for you.",
-        },
-        {
-          question: "How can I explore tour packages?",
-          answer:
-            "Visit the Tour Packages page to explore the available travel experiences.",
-        },
-      ],
-    },
-
-    finalCta: {
-      title: "Ready to Explore Egypt?",
-      description:
-        "Discover new places, meet local guides, and create unforgettable travel memories.",
-      button: "Start Exploring",
+        "Start with a place that interests you. The rest of the journey can take shape from there.",
+      button: "Start exploring",
     },
   },
 
   ar: {
     hero: {
-      badge: "اكتشف مصر",
-      title: "اكتشف مصر ",
-      title2:"بطريقتك الخاصة",
-      description:
-        "استكشف أماكن رائعة، وخطط لرحلتك، واكتشف تجارب لا تُنسى في جميع أنحاء مصر.",
-      exploreButton: "اكتشف الوجهات",
-      guideButton: "تعرف على المرشدين",
+      eyebrow: "رحلة في قلب مصر",
+      explore: "اكتشف الوجهات",
+      packages: "ابحث عن رحلتك",
     },
-
-    destinations: {
-      eyebrow: "استكشف مصر",
-      title: "أشهر الوجهات السياحية",
-      description: "اكتشف الأماكن التي تجعل مصر وجهة لا تُنسى.",
+    discover: {
+      eyebrow: "ابدأ الاستكشاف",
+      title: "إلى أين ستأخذك مصر؟",
+      description:
+        "لكل وجهة طابعها وحكايتها. اختر المكان وابدأ اكتشاف ما يجعله مميزًا.",
+      all: "اكتشف كل الوجهات",
       country: "مصر",
-      discover: "اكتشف المزيد",
-      viewAll: "عرض كل الوجهات",
+      open: "اكتشف الوجهة",
     },
-
+    places: {
+      eyebrow: "أماكن تستحق الاكتشاف",
+      title: "اكتشف مكانك المفضل القادم.",
+      description:
+        "من المعالم التاريخية إلى الأماكن الخفية، اكتشف أماكن استثنائية في مختلف أنحاء مصر.",
+      all: "اكتشف كل الأماكن",
+      details: "اكتشف المكان",
+      rating: "التقييم",
+      price: "سعر الدخول",
+      reviews: "التقييمات",
+    },
     guides: {
-      eyebrow: "اكتشف التجارب المحلية",
-      title: "اكتشف مصر مع مرشد محلي",
-      description:
-        "استمتع بتجربة مصر بشكل مختلف. اكتشف تاريخها وثقافتها وأماكنها المميزة من خلال خبرة المرشدين المحليين.",
-      rating: "تقييم العملاء",
-      features: [
-        {
-          title: "معرفة محلية",
-          description: "تعرف على القصص والتاريخ وراء كل وجهة سياحية.",
-        },
-        {
-          title: "تجارب حقيقية",
-          description:
-            "اكتشف الثقافة المحلية والأماكن بعيدًا عن الطرق التقليدية.",
-        },
-        {
-          title: "مرشدون موثوقون",
-          description: "تواصل مع مرشدين يساعدونك على الاستمتاع برحلة مميزة.",
-        },
-      ],
-      button: "اكتشف المرشدين",
+      featuredEyebrow: "اكتشف مصر مع أهلها",
+      featuredTitle: "قابل مرشدك القادم",
+      featuredDescription:
+        "اختر مرشدًا يعرف تفاصيل المكان ويشاركك تجربة أقرب للحياة المصرية.",
+      all: "كل المرشدين",
+      empty: "نعمل على إضافة مرشدين جدد قريبًا",
     },
-
     packages: {
-      eyebrow: "سافر بطريقتك",
-      title: "الرحلات السياحية",
-      description: "استكشف مجموعة من الرحلات المختارة واكتشف جمال مصر.",
+      eyebrow: "حوّل الاكتشاف إلى رحلة",
+      title: "رحلات تستحق أن تنتظرها.",
+      description:
+        "تصفح الباقات السياحية المتاحة، وتعرف على تفاصيلها والأماكن المتضمنة فيها، واختر ما يناسب طريقة سفرك.",
+      all: "عرض كل الرحلات",
       featured: "رحلة مميزة",
-      startingFrom: "تبدأ من",
-      viewDetails: "عرض تفاصيل الرحلة",
-      allPackages: "كل الرحلات",
-      available: "رحلة متاحة",
-      perPerson: "للفرد الواحد",
+      package: "باقة سياحية",
+      duration: "المدة",
+      from: "تبدأ من",
+      person: "للفرد الواحد",
+      available: "باقة متاحة",
+      details: "عرض تفاصيل الرحلة",
       currency: "جنيه",
-      placesIncluded: "الأماكن المتضمنة",
-      browseButton: "استكشف الرحلات",
+      empty: "ترقبوا باقات سياحية جديدة قريبًا",
     },
-
-    howItWorks: {
-      eyebrow: "بسهولة وببساطة",
-      title: "كيف تعمل وصلة؟",
-      description: "كل ما تحتاجه لتخطيط مغامرتك في مصر في خطوات بسيطة.",
-      step: "الخطوة",
+    how: {
+      eyebrow: "وصلة تجمع تفاصيل رحلتك",
+      title: "من فكرة الرحلة إلى التخطيط.",
+      description:
+        "تجمع وصلة لك طرق اكتشاف الوجهات والمرشدين والباقات، لتنتقل من مجرد فكرة إلى تخطيط تجربتك القادمة.",
       steps: [
-        {
-          title: "اكتشف الوجهات",
-          description:
-            "اكتشف الوجهات السياحية الرائعة في مصر واختر الأماكن التي تريد زيارتها.",
-        },
-        {
-          title: "اختر تجربتك",
-          description:
-            "اعثر على مرشدين موثوقين واستكشف الرحلات التي تناسب اهتماماتك.",
-        },
-        {
-          title: "خطط لرحلتك",
-          description: "نظم تفاصيل رحلتك واستعد لتجربة سياحية لا تُنسى.",
-        },
+        ["اكتشف", "تصفح الوجهات وتعرف على الأماكن التي ترغب في زيارتها."],
+        ["اختر", "استكشف الباقات السياحية وابحث عن مرشدين يناسبون اهتماماتك."],
+        ["خطط", "راجع اختياراتك ونظم الخطوات القادمة لرحلتك."],
       ],
     },
-
-    planning: {
-      eyebrow: "اجعلها رحلتك الخاصة",
-      title: "خطط لرحلتك المثالية",
+    why: {
+      eyebrow: "لماذا وصلة؟",
+      title: "أكثر من مجرد قائمة أماكن.",
       description:
-        "اكتشف تجارب رائعة واستمتع برحلات سياحية تناسب اهتماماتك وأسلوب سفرك.",
-      features: [
-        "اكتشف وجهات سياحية رائعة في جميع أنحاء مصر.",
-        "اعثر على مرشدين محليين وتجارب مميزة.",
-        "اختر الرحلات التي تناسب اهتماماتك.",
-        "نظم مغامرتك القادمة بسهولة.",
-      ],
-      button: "ابدأ التخطيط",
-    },
-
-    whyUs: {
-      eyebrow: "ما يميز وصلة",
-      title: "لماذا تختار وصلة؟",
-      description: "نجعل اكتشاف مصر والتخطيط لرحلتك أسهل وأكثر متعة.",
-      features: [
-        {
-          title: "مرشدون موثوقون ومعتمدون",
-          description: "اكتشف المرشدين المحليين وتعرف على خبراتهم وتجاربهم.",
-        },
-        {
-          title: "رحلات سياحية مختارة",
-          description: "استكشف تجارب ورحلات سياحية مميزة في جميع أنحاء مصر.",
-        },
-        {
-          title: "دعم ومساعدة للعملاء",
-          description:
-            "احصل على المساعدة عندما تحتاج إليها أثناء التخطيط لرحلتك.",
-        },
-        {
-          title: "تخطيط سهل للرحلات",
-          description: "اكتشف الوجهات ونظم تجربة سفرك من مكان واحد.",
-        },
+        "تجمع وصلة اكتشاف الوجهات والمرشدين المحليين والباقات السياحية في منصة واحدة، لتسهّل عليك استكشاف مصر.",
+      items: [
+        ["كل ما تحتاجه في مكان واحد", "اكتشف الوجهات والمرشدين والرحلات من خلال منصة واحدة."],
+        ["رؤية من أهل المكان", "تعرف على مرشدين يضيفون إلى زيارتك معرفة وحكايات."],
+        ["اختيارات تناسبك", "استكشف وجهات مختلفة وباقات سياحية متاحة."],
+        ["خطط بوضوح", "اطلع على معلومات الرحلات قبل تحديد خطوتك القادمة."],
       ],
     },
-
-    faq: {
-      eyebrow: "هل تحتاج إلى مساعدة؟",
-      title: "الأسئلة الشائعة",
-      description: "إليك بعض الإجابات التي تساعدك في التخطيط لرحلتك.",
-      questions: [
-        {
-          question: "ما هي وصلة؟",
-          answer:
-            "وصلة تساعد المسافرين على اكتشاف الوجهات السياحية في مصر واستكشاف الرحلات والعثور على مرشدين محليين.",
-        },
-        {
-          question: "كيف يمكنني العثور على مرشد سياحي؟",
-          answer:
-            "انتقل إلى صفحة المرشدين السياحيين لاستكشاف المرشدين المحليين والتعرف على تجاربهم.",
-        },
-        {
-          question: "هل يمكنني استكشاف الوجهات قبل اختيار رحلة؟",
-          answer:
-            "نعم، يمكنك تصفح الوجهات والأماكن السياحية قبل تحديد التجربة المناسبة لك.",
-        },
-        {
-          question: "كيف يمكنني استكشاف الرحلات السياحية؟",
-          answer:
-            "انتقل إلى صفحة الرحلات السياحية لاستكشاف التجارب والرحلات المتاحة.",
-        },
-      ],
+    stats: {
+      places: "مكانًا للاكتشاف",
+      governorates: "محافظة",
+      guides: "مرشدًا محليًا",
+      packages: "باقة سياحية",
     },
-
-    finalCta: {
-      title: "هل أنت مستعد لاكتشاف مصر؟",
+    cta: {
+      eyebrow: "حكايتك في مصر تبدأ من هنا",
+      title: "مستعد تكتشف مصر بشكل مختلف؟",
       description:
-        "اكتشف أماكن جديدة، وتعرف على مرشدين محليين، واصنع ذكريات سفر لا تُنسى.",
+        "ابدأ بمكان يثير فضولك، ودع تفاصيل رحلتك تتشكل خطوة بخطوة.",
       button: "ابدأ الاستكشاف",
     },
   },
 };
 
-/*  Governorates */
+/* =====================================================
+   CONSTANTS & HELPERS
+===================================================== */
 
 const featuredGovernorateIds = ["giza", "luxor", "aswan", "cairo"];
-
-const featuredGovernorates = governorates.filter((governorate) =>
-  featuredGovernorateIds.includes(governorate.id)
-);
 
 const governorateNames = {
   giza: { en: "Giza", ar: "الجيزة" },
@@ -396,6 +231,7 @@ const governorateNames = {
   aswan: { en: "Aswan", ar: "أسوان" },
   cairo: { en: "Cairo", ar: "القاهرة" },
   alex: { en: "Alexandria", ar: "الإسكندرية" },
+  alexandria: { en: "Alexandria", ar: "الإسكندرية" },
   beheira: { en: "Beheira", ar: "البحيرة" },
   fayoum: { en: "Fayoum", ar: "الفيوم" },
   matrouh: { en: "Matrouh", ar: "مطروح" },
@@ -404,29 +240,117 @@ const governorateNames = {
   "south-sinai": { en: "South Sinai", ar: "جنوب سيناء" },
 };
 
-/* Random Guide Images  */
+const imageFallbacks = {
+  giza: "/images/governorates/giza.jpg",
+  luxor: "/images/governorates/luxor.jpg",
+  aswan: "/images/governorates/aswan.jpg",
+  cairo: "/images/governorates/cairo.jpg",
+};
 
-const guideImages = [
-  "/images/governorates/red-sea.jpg",
-  "/images/governorates/giza.jpg",
-  "/images/governorates/luxor.jpg",
-  "/images/governorates/fayoum.jpg",
-  "/images/governorates/aswan.jpg",
-  "/images/governorates/cairo.jpg",
-];
+const getLocalized = (item, language, keys) => {
+  for (const key of keys) {
+    const value = item?.[key];
+    if (typeof value === "string" && value.trim()) return value;
+  }
 
-const getRandomGuideImage = () =>
-  guideImages[Math.floor(Math.random() * guideImages.length)];
+  return "";
+};
 
-/*  Featured Tour Packages  */
+const getPlaceName = (place, language) =>
+  getLocalized(
+    place,
+    language,
+    language === "ar"
+      ? ["nameAr", "nameEn", "name"]
+      : ["nameEn", "nameAr", "name"]
+  );
 
-const featuredPackages = packages.filter((pkg) =>
-  [1, 2].includes(pkg.id)
-);
+const getPlaceDescription = (place, language) =>
+  getLocalized(
+    place,
+    language,
+    language === "ar"
+      ? ["descriptionAr", "descriptionEn", "description"]
+      : ["descriptionEn", "descriptionAr", "description"]
+  );
 
-/*  Reusable Section Heading  */
+const getPackageName = (item, language) =>
+  getLocalized(
+    item,
+    language,
+    language === "ar"
+      ? ["nameAr", "titleAr", "packageNameAr", "name", "title", "nameEn"]
+      : ["nameEn", "titleEn", "packageNameEn", "name", "title", "nameAr"]
+  );
 
-function SectionHeading({
+const getPackageDescription = (item, language) =>
+  getLocalized(
+    item,
+    language,
+    language === "ar"
+      ? ["descriptionAr", "overviewAr", "description", "descriptionEn"]
+      : ["descriptionEn", "overviewEn", "description", "descriptionAr"]
+  );
+
+const getPackageImage = (item) =>
+  item?.imageUrl ||
+  item?.image ||
+  item?.coverImage ||
+  item?.thumbnail ||
+  item?.photo ||
+  "/images/egypt-pyramids.jpg";
+
+const getPackagePrice = (item) =>
+  item?.price ??
+  item?.pricePerPerson ??
+  item?.startingPrice ??
+  item?.cost ??
+  null;
+
+const getPackageDuration = (item, language) => {
+  const value =
+    item?.days ??
+    item?.duration ??
+    item?.durationDays ??
+    item?.numberOfDays;
+
+  if (!value) return language === "ar" ? "حسب تفاصيل الرحلة" : "See details";
+
+  if (typeof value === "string") return value;
+
+  return language === "ar" ? `${value} أيام` : `${value} days`;
+};
+
+const getPackageId = (item) => item?.id ?? item?._id;
+
+/* =====================================================
+   REVEAL ANIMATION
+===================================================== */
+
+function Reveal({ children, className = "", delay = 0 }) {
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      className={className}
+      initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.65,
+        delay,
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* =====================================================
+   SECTION INTRO
+===================================================== */
+
+function SectionIntro({
   eyebrow,
   title,
   description,
@@ -437,35 +361,32 @@ function SectionHeading({
   const Arrow = isArabic ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="mb-10 flex flex-col items-center justify-between gap-4 sm:flex-row">
-      <div className="text-center sm:text-start">
-        <span className="mb-3 inline-block text-sm font-bold uppercase tracking-widest text-[#E87525]">
+    <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-2xl">
+        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.22em] text-[var(--wasla-primary-light)]">
           {eyebrow}
-        </span>
+        </p>
 
-        <h2 className="text-3xl font-black text-[#10243A] dark:text-white sm:text-4xl">
+        <h2 className="text-3xl font-black leading-tight tracking-tight text-[var(--wasla-text)] sm:text-4xl lg:text-5xl">
           {title}
         </h2>
 
         {description && (
-          <p className="mt-3 text-[#617080] dark:text-gray-300">
+          <p className="mt-4 max-w-xl text-base leading-8 text-[var(--wasla-muted)]">
             {description}
           </p>
         )}
-
-        <div className="mt-5 h-1 w-20 rounded-full bg-[#FF8A32]" />
       </div>
 
       {action && (
         <Link
           to={action}
-          className="group inline-flex items-center gap-2 font-bold text-[#10243A] transition-colors hover:text-[#E87525] dark:text-white"
+          className="group inline-flex shrink-0 items-center gap-2 font-bold text-[var(--wasla-primary)] transition hover:text-[var(--wasla-accent)]"
         >
           {actionLabel}
-
           <Arrow
-            size={20}
-            className="transition-transform duration-300 group-hover:translate-x-1"
+            size={18}
+            className="transition-transform group-hover:translate-x-1"
           />
         </Link>
       )}
@@ -473,534 +394,864 @@ function SectionHeading({
   );
 }
 
-/*  Home Page */
+/* =====================================================
+   MAIN COMPONENT
+===================================================== */
 
 function HomePage() {
   const { language } = usePreferences();
 
   const isArabic = language === "ar";
-  const currentLanguage = isArabic ? "ar" : "en";
+  const lang = isArabic ? "ar" : "en";
+  const t = translations[lang];
 
-  const content = translations[currentLanguage] || null;
+  const heroVideoRef = useRef(null);
 
-  const t = content || translations.en;
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
 
+  const [featuredGuides, setFeaturedGuides] = useState([]);
+  const [guidesLoading, setGuidesLoading] = useState(true);
+
+  /* ---------- Hero Slides ---------- */
+
+  const heroSlides = useMemo(
+    () =>
+      isArabic
+        ? [
+          {
+            id: "egypt",
+            type: "video",
+            thumbnail: "/images/egypt-pyramids.jpg",
+            title: "مصر مش حكاية واحدة...",
+            accent: "دي عوالم تستحق تكتشفها.",
+            description:
+              "من عظمة الحضارات القديمة إلى سحر النيل والشواطئ والطبيعة. اكتشف مصر بطريقتك، واختار الحكاية اللي تبدأ منها.",
+            location: "اكتشف مصر",
+          },
+          {
+            id: "giza",
+            image: "/images/governorates/giza.jpg",
+            title: "هنا بدأت حكايات الحضارة.",
+            accent: "اكتشف عظمة الجيزة.",
+            description:
+              "اقترب من آثار تركت بصمتها في تاريخ العالم، واكتشف تفاصيل مكان لا يشبه أي مكان آخر.",
+            location: "الجيزة",
+          },
+          {
+            id: "luxor",
+            image: "/images/governorates/luxor.jpg",
+            title: "امشِ وسط التاريخ.",
+            accent: "الأقصر تحكي لك.",
+            description:
+              "معابد وآثار وتفاصيل تأخذك في رحلة إلى عالم الحضارة المصرية القديمة.",
+            location: "الأقصر",
+          },
+          {
+            id: "aswan",
+            image: "/images/governorates/aswan.jpg",
+            title: "اترك الوقت يهدأ قليلًا.",
+            accent: "واكتشف سحر أسوان.",
+            description:
+              "النيل والطبيعة والقرى النوبية وتفاصيل حياة لها طابعها الخاص.",
+            location: "أسوان",
+          },
+          {
+            id: "alexandria",
+            image: "/images/governorates/alexandria.jpg",
+            title: "للبحر حكايات أخرى.",
+            accent: "اكتشف روح الإسكندرية.",
+            description:
+              "مدينة تجمع بين البحر والتاريخ والثقافة، ولكل شارع فيها حكاية.",
+            location: "الإسكندرية",
+          },
+        ]
+        : [
+          {
+            id: "egypt",
+            type: "video",
+            thumbnail: "/images/egypt-pyramids.jpg",
+            title: "Egypt is more than one story.",
+            accent: "Discover a world of your own.",
+            description:
+              "From ancient wonders to the Nile, coastlines, and nature. Discover Egypt your way and choose where your story begins.",
+            location: "Discover Egypt",
+          },
+          {
+            id: "giza",
+            image: "/images/governorates/giza.jpg",
+            title: "Where civilization began.",
+            accent: "Discover the wonders of Giza.",
+            description:
+              "Explore monuments that shaped world history and discover a destination unlike anywhere else.",
+            location: "Giza",
+          },
+          {
+            id: "luxor",
+            image: "/images/governorates/luxor.jpg",
+            title: "Walk through history.",
+            accent: "Luxor has stories to tell.",
+            description:
+              "Temples, ancient monuments, and remarkable details from the world of ancient Egypt.",
+            location: "Luxor",
+          },
+          {
+            id: "aswan",
+            image: "/images/governorates/aswan.jpg",
+            title: "Let time slow down.",
+            accent: "Discover the magic of Aswan.",
+            description:
+              "The Nile, beautiful landscapes, Nubian villages, and a culture with its own character.",
+            location: "Aswan",
+          },
+          {
+            id: "alexandria",
+            image: "/images/governorates/alexandria.jpg",
+            title: "The sea has stories too.",
+            accent: "Discover Alexandria.",
+            description:
+              "A city where the Mediterranean meets history, culture, and a distinctive coastal spirit.",
+            location: "Alexandria",
+          },
+        ],
+    [isArabic]
+  );
+
+  const currentHeroSlide = heroSlides[activeHeroSlide];
   const Arrow = isArabic ? ArrowLeft : ArrowRight;
 
-  const [guideImage] = useState(getRandomGuideImage);
+  /* ---------- Data ---------- */
 
-  const heroReveal = useScrollReveal();
-  const destinationsReveal = useScrollReveal();
-  const guidesReveal = useScrollReveal();
-  const packagesReveal = useScrollReveal();
-  const howItWorksReveal = useScrollReveal();
-  const planningReveal = useScrollReveal();
-  const faqReveal = useScrollReveal();
-  const ctaReveal = useScrollReveal();
+  const featuredGovernorates = useMemo(
+    () =>
+      governorates.filter((item) =>
+        featuredGovernorateIds.includes(item.id)
+      ),
+    []
+  );
+
+  const featuredPlaces = useMemo(
+    () =>
+      placesData
+        .filter(
+          (place) =>
+            place?.id &&
+            place?.imageUrl &&
+            (place?.nameAr || place?.nameEn)
+        )
+        .slice(0, 3),
+    []
+  );
+
+  const featuredPackages = useMemo(
+    () => (Array.isArray(packages) ? packages.slice(0, 3) : []),
+    []
+  );
+
+  /* ---------- Guides ---------- */
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadGuides = async () => {
+      try {
+        const guides = await getGuides();
+
+        if (isMounted) {
+          setFeaturedGuides((guides || []).slice(0, 3));
+        }
+      } catch (error) {
+        console.error("Failed to load featured guides:", error);
+      } finally {
+        if (isMounted) {
+          setGuidesLoading(false);
+        }
+      }
+    };
+
+    loadGuides();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  /* ---------- Hero Video ---------- */
+
+  const toggleHeroVideo = async () => {
+    const video = heroVideoRef.current;
+
+    if (!video) return;
+
+    if (video.paused) {
+      try {
+        await video.play();
+      } catch (error) {
+        console.error("Video playback failed:", error);
+      }
+    } else {
+      video.pause();
+    }
+  };
+
+  /* ---------- Governorate Helpers ---------- */
 
   const getGovernorateName = (governorate) =>
-    governorateNames[governorate.id]?.[currentLanguage] ||
+    governorateNames[governorate.id]?.[lang] ||
     (isArabic
       ? governorate.nameAr || governorate.name
       : governorate.name || governorate.nameAr);
 
+  const getGovernorateImage = (governorate) =>
+    governorate.imageUrl ||
+    imageFallbacks[governorate.id] ||
+    "/images/egypt-pyramids.jpg";
+
+  /* ---------- Statistics ---------- */
+
+  const statistics = [
+    {
+      icon: MapPin,
+      value: placesData.length,
+      label: t.stats.places,
+    },
+    {
+      icon: Globe2,
+      value: governorates.length,
+      label: t.stats.governorates,
+    },
+    {
+      icon: Headset,
+      value: featuredGuides.length,
+      label: t.stats.guides,
+    },
+    {
+      icon: CalendarDays,
+      value: packages.length,
+      label: t.stats.packages,
+    },
+  ];
+
+  /* =====================================================
+     RENDER
+  ===================================================== */
+
   return (
     <main
       dir={isArabic ? "rtl" : "ltr"}
-      lang={currentLanguage}
-      className="min-h-screen overflow-hidden bg-[#FFF8EF] text-[#10243A] transition-colors duration-300 dark:bg-[#171E27] dark:text-white"
+      lang={lang}
+      className="overflow-hidden bg-[var(--wasla-background)] text-[var(--wasla-text)]"
     >
-      {/*  HERO */}
+      {/* 1. CINEMATIC HERO */}
 
-      <section className="relative isolate min-h-[690px] overflow-hidden bg-[#10243A]">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/images/egypt-poster.jpg"
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-        >
-          <source src="/videos/egypt-hero.mp4" type="video/mp4" />
-        </video>
-
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#10243A]/95 via-[#183B56]/75 to-[#10243A]/20" />
-
-        <div
-          ref={heroReveal.ref}
-          className={`mx-auto flex min-h-[690px] max-w-7xl flex-col justify-center px-5 pb-24 pt-28 sm:px-8 lg:px-10 ${heroReveal.className}`}
-        >
-          <div className="max-w-2xl">
-
-            <h1 className="max-w-2xl text-5xl font-black leading-[1.15] tracking-tight text-white sm:text-6xl lg:text-7xl">
-              {t.hero.title}
-            </h1>
-            <h1 className="max-w-2xl text-5xl font-black leading-[1.15] tracking-tight text-[#FF8A32] sm:text-6xl lg:text-7xl">
-              {t.hero.title2}
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-8 text-white/90 sm:text-lg">
-              {t.hero.description}
-            </p>
-
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                to="/governorates"
-                className="group inline-flex items-center gap-3 rounded-xl bg-[#FF8A32] px-7 py-4 font-extrabold text-[#10243A] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#FFAD65]"
-              >
-                {t.hero.exploreButton}
-                <Arrow size={20} />
-              </Link>
-
-              <Link
-                to="/guides"
-                className="inline-flex items-center gap-3 rounded-xl border border-white/50 bg-white/10 px-7 py-4 font-extrabold text-white backdrop-blur-md transition-all duration-300 hover:bg-white hover:text-[#10243A]"
-              >
-                {t.hero.guideButton}
-                <Compass size={20} />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute bottom-0 start-0 h-1.5 w-full bg-gradient-to-r from-[#10243A] via-[#FF8A32] to-[#10243A]" />
-      </section>
-
-      {/* POPULAR DESTINATIONS  */}
-
-      <section className="bg-[#FFF8EF] px-6 pb-20 pt-20 dark:bg-[#171E27]">
-        <div
-          ref={destinationsReveal.ref}
-          className={`mx-auto max-w-7xl ${destinationsReveal.className}`}
-        >
-          <SectionHeading
-            eyebrow={t.destinations.eyebrow}
-            title={t.destinations.title}
-            description={t.destinations.description}
-            action="/governorates"
-            actionLabel={t.destinations.viewAll}
-            isArabic={isArabic}
-          />
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredGovernorates.map((governorate) => (
-              <Link
-                key={governorate.id}
-                to={`/places?governorate=${encodeURIComponent(
-                  governorate.dataName
-                )}`}
-                className="group relative block h-80 overflow-hidden rounded-3xl bg-[#10243A] shadow-md transition-all duration-500 hover:-translate-y-2 hover:shadow-xl"
-              >
-                {governorate.imageUrl && (
-                  <img
-                    src={governorate.imageUrl}
-                    alt={getGovernorateName(governorate)}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                )}
-
-                <div className="absolute inset-0 bg-gradient-to-t from-[#10243A]/95 via-[#10243A]/15 to-transparent" />
-
-                <div className="absolute bottom-0 start-0 flex w-full items-center justify-between p-6 text-white">
-                  <div className="flex items-center gap-2">
-                    <MapPin size={21} className="text-[#FFAD65]" />
-
-                    <h3 className="text-xl font-bold">
-                      {getGovernorateName(governorate)}
-                    </h3>
-                  </div>
-
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-white/10 backdrop-blur-sm transition-all duration-300 group-hover:border-[#FF8A32] group-hover:bg-[#FF8A32]">
-                    <Arrow size={21} />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* MEET YOUR LOCAL GUIDE */}
-
-      <section className="bg-[#F3EDE3] px-6 py-20 dark:bg-[#202A35]">
-        <div
-          ref={guidesReveal.ref}
-          className={`mx-auto max-w-7xl ${guidesReveal.className}`}
-        >
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-            <div className="group relative min-h-[380px] overflow-hidden rounded-[30px] shadow-xl sm:min-h-[480px]">
-              <img
-                src={guideImage}
-                alt={
-                  isArabic
-                    ? "تجربة سياحية في مصر"
-                    : "Discover Egypt with a local guide"
-                }
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-            </div>
-
-            <div>
-              <span className="text-sm font-bold uppercase tracking-widest text-[#E87525]">
-                {t.guides.eyebrow}
-              </span>
-
-              <h2 className="mt-4 text-3xl font-black leading-tight text-[#10243A] dark:text-white sm:text-4xl lg:text-5xl">
-                {t.guides.title}
-              </h2>
-
-              <p className="mt-6 text-base leading-8 text-[#617080] dark:text-gray-300 sm:text-lg">
-                {t.guides.description}
-              </p>
-
-              <div className="mt-8 space-y-6">
-                {t.guides.features.map((feature, index) => {
-                  const FeatureIcon = [Globe2, Heart, ShieldCheck][index];
-
-                  return (
-                    <div
-                      key={feature.title}
-                      className="flex items-start gap-4"
-                    >
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                          index === 1
-                            ? "bg-[#FF8A32]/15"
-                            : "bg-[#287C78]/15"
-                        }`}
-                      >
-                        <FeatureIcon
-                          size={25}
-                          className={
-                            index === 1 ? "text-[#E87525]" : "text-[#287C78]"
-                          }
-                        />
-                      </div>
-
-                      <div>
-                        <h3 className="font-extrabold text-[#10243A] dark:text-white">
-                          {feature.title}
-                        </h3>
-
-                        <p className="mt-1 text-sm leading-6 text-[#617080] dark:text-gray-300">
-                          {feature.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <Link
-                to="/guides"
-                className="group mt-9 inline-flex items-center gap-3 rounded-xl bg-[#FF8A32] px-7 py-4 font-extrabold text-[#10243A] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#FFAD65]"
-              >
-                {t.guides.button}
-                <Arrow size={20} />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* TOUR PACKAGES*/}
-       
-<section className="bg-[#FFF8EF] px-6 py-20 dark:bg-[#171E27]">
-  <div
-    ref={packagesReveal.ref}
-    className={`mx-auto max-w-7xl ${packagesReveal.className}`}
-  >
-    <SectionHeading
-      eyebrow={t.packages.eyebrow}
-      title={t.packages.title}
-      description={t.packages.description}
-      action="/packages"
-      actionLabel={t.packages.allPackages}
-      isArabic={isArabic}
-    />
-
-    <div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
-      {featuredPackages.map((tour) => (
-        <article
-          key={tour.id}
-          className="group overflow-hidden rounded-3xl border border-[#E8E5DE] bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl dark:border-white/10 dark:bg-[#202A35]"
-        >
-          <div className="relative h-64 overflow-hidden">
-            <img
-              src={tour.image || "/images/governorates/giza.jpg"}
-              alt={isArabic ? tour.nameAr : tour.nameEn}
-              loading="lazy"
-              onError={(event) => {
-                event.currentTarget.src =
-                  "/images/governorates/luxor.jpg";
-              }}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+      <section className="relative isolate min-h-[780px] overflow-hidden bg-[#102B40] text-white lg:min-h-[850px]">
+        <AnimatePresence mode="wait" initial={false}>
+          {currentHeroSlide.type === "video" ? (
+            <motion.video
+              key="egypt-video"
+              ref={heroVideoRef}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/images/egypt-pyramids.jpg"
+              onPlay={() => setIsVideoPlaying(true)}
+              onPause={() => setIsVideoPlaying(false)}
+              initial={{ opacity: 0, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.9 }}
+              className="absolute inset-0 -z-20 h-full w-full object-cover"
+            >
+              <source src="/videos/egypt-hero-1.mp4" type="video/mp4" />
+            </motion.video>
+          ) : (
+            <motion.img
+              key={currentHeroSlide.id}
+              src={currentHeroSlide.image}
+              alt={currentHeroSlide.location}
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.1 }}
+              className="absolute inset-0 -z-20 h-full w-full object-cover"
             />
+          )}
+        </AnimatePresence>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        <div
+          className={`absolute inset-0 -z-10 ${isArabic ? "bg-gradient-to-l" : "bg-gradient-to-r"
+            } from-[#102B40]/95 via-[#102B40]/65 to-[#102B40]/5`}
+        />
 
-            <span className="absolute start-5 top-5 rounded-full bg-[#FF8A32] px-4 py-2 text-xs font-extrabold text-[#10243A] shadow-md">
-              {tour.popular
-                ? isArabic
-                  ? "الأكثر طلبًا"
-                  : "Popular"
-                : isArabic
-                  ? "رحلة سياحية"
-                  : "Tour Package"}
-            </span>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#102B40]/80 via-transparent to-[#102B40]/20" />
 
-            <div className="absolute bottom-5 start-5 flex items-center gap-2 text-white">
-              <Star
-                size={17}
-                className="fill-[#FF8A32] text-[#FF8A32]"
-              />
-              <span className="font-bold">{tour.rating}</span>
-            </div>
-          </div>
-
-          <div className="p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm text-[#617080] dark:text-gray-300">
-                <Clock3 size={17} className="text-[#E87525]" />
-                {daysLabel(tour.days, isArabic)}
+        <div className="relative mx-auto flex min-h-[780px] max-w-7xl items-center px-5 pb-48 pt-32 sm:px-8 lg:min-h-[850px] lg:px-10 lg:pb-52">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentHeroSlide.id}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.65 }}
+              className="me-auto w-full max-w-[680px] text-start"
+            >
+              <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-white/20 bg-[#102B40]/45 px-5 py-3 text-sm font-bold text-white shadow-lg backdrop-blur-xl">
+                <Compass size={17} className="shrink-0 text-[var(--wasla-accent)]" />
+                <span>{currentHeroSlide.location}</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--wasla-accent)]" />
+                <span className="text-white/65">WASLA</span>
               </div>
 
-              <span className="flex items-center text-sm font-bold text-[#287C78] dark:text-[#70C5B8]">
-                <CheckCircle2 size={15} className="me-1 inline" />
-                {t.packages.available}
-              </span>
-            </div>
+              <h1 className="max-w-[680px] text-4xl font-black leading-[1.3] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-[68px] lg:leading-[1.2]">
+                {currentHeroSlide.title}
+                <span className="mt-3 block text-[var(--wasla-accent)]">
+                  {currentHeroSlide.accent}
+                </span>
+              </h1>
 
-            <h3 className="text-2xl font-black text-[#10243A] transition-colors group-hover:text-[#E87525] dark:text-white">
-              {isArabic ? tour.nameAr : tour.nameEn}
-            </h3>
-
-            <p className="mt-3 min-h-12 text-sm leading-6 text-[#617080] dark:text-gray-300">
-              {isArabic
-                ? `استمتع برحلة ${daysLabel(tour.days, true)} لزيارة ${tour.placesAr.slice(0, 3).join("، ")}.`
-                : `Enjoy a ${daysLabel(tour.days, false).toLowerCase()} journey visiting ${tour.placesEn.slice(0, 3).join(", ")}.`}
-            </p>
-
-            <div className="mt-5">
-              <p className="mb-3 text-sm font-bold text-[#10243A] dark:text-white">
-                {t.packages.placesIncluded}
+              <p className="mt-7 max-w-[540px] text-base leading-8 text-white/85 drop-shadow-md sm:text-lg">
+                {currentHeroSlide.description}
               </p>
 
-              <div className="flex flex-wrap gap-2">
-                {(isArabic ? tour.placesAr : tour.placesEn)
-                  .slice(0, 4)
-                  .map((place) => (
-                    <span
-                      key={place}
-                      className="rounded-lg bg-[#287C78]/10 px-3 py-2 text-xs font-semibold text-[#287C78] dark:bg-[#287C78]/20 dark:text-[#8BD5CA]"
-                    >
-                      {place}
-                    </span>
-                  ))}
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/governorates"
+                  className="group inline-flex min-h-[56px] items-center justify-center gap-3 rounded-xl bg-[var(--wasla-accent)] px-7 py-4 font-extrabold text-[#102B40] shadow-lg transition duration-300 hover:-translate-y-1 hover:brightness-105"
+                >
+                  {t.hero.explore}
+                  <Arrow size={19} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+
+                <Link
+                  to="/packages"
+                  className="inline-flex min-h-[56px] items-center justify-center gap-3 rounded-xl border border-white/35 bg-white/10 px-7 py-4 font-extrabold text-white shadow-lg backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#102B40]"
+                >
+                  {t.hero.packages}
+                  <Compass size={19} />
+                </Link>
               </div>
-            </div>
 
-            <div className="my-6 border-t border-[#E8E5DE] dark:border-white/10" />
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-white/65 sm:text-sm">
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 size={15} className="text-[var(--wasla-accent)]" />
+                  {isArabic ? "وجهات تستحق الاكتشاف" : "Places worth discovering"}
+                </span>
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 size={15} className="text-[var(--wasla-accent)]" />
+                  {isArabic ? "تجارب محلية" : "Local experiences"}
+                </span>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
+        {/* HERO DESTINATION SELECTOR */}
+
+        <div className="absolute inset-x-0 bottom-0 border-t border-white/15 bg-[#102B40]/75 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
+            <div className="flex items-center justify-between gap-4 lg:block">
               <div>
-                <span className="block text-xs text-[#617080] dark:text-gray-400">
-                  {t.packages.startingFrom}
-                </span>
-
-                <p className="mt-1 text-2xl font-black text-[#10243A] dark:text-white">
-                  {tour.price.toLocaleString(
-                    isArabic ? "ar-EG" : "en-US"
-                  )}
-
-                  <span className="ms-1 text-sm font-semibold">
-                    {t.packages.currency}
-                  </span>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--wasla-accent)]">
+                  {isArabic ? "رحلتك تبدأ من هنا" : "YOUR JOURNEY STARTS HERE"}
                 </p>
-
-                <span className="text-xs text-[#617080] dark:text-gray-400">
-                  {t.packages.perPerson}
-                </span>
+                <p className="mt-1 text-sm font-semibold text-white/75">
+                  {isArabic
+                    ? "اختر وجهتك واكتشف حكايتها"
+                    : "Choose a destination and discover its story"}
+                </p>
               </div>
 
-              <Link
-                to={`/packages/${tour.id}`}
-                className="group/button inline-flex items-center gap-2 rounded-xl border border-[#E8E5DE] px-5 py-3 font-bold text-[#10243A] transition-all duration-300 hover:border-[#FF8A32] hover:bg-[#FF8A32] hover:text-[#10243A] dark:border-white/15 dark:text-white"
-              >
-                {t.packages.viewDetails}
+              <div className="flex items-center gap-2 text-xs font-bold text-white/70 lg:hidden">
+                {String(activeHeroSlide + 1).padStart(2, "0")} /{" "}
+                {String(heroSlides.length).padStart(2, "0")}
+              </div>
+            </div>
 
-                <Arrow
-                  size={18}
-                  className={`transition-transform ${
-                    isArabic
-                      ? "group-hover/button:-translate-x-1"
-                      : "group-hover/button:translate-x-1"
-                  }`}
-                />
-              </Link>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-2 lg:pb-0">
+                {heroSlides.map((slide, index) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setActiveHeroSlide(index)}
+                    aria-label={slide.location}
+                    aria-pressed={activeHeroSlide === index}
+                    className={`group relative h-[76px] min-w-[112px] overflow-hidden rounded-xl border-2 transition-all duration-300 sm:min-w-[140px] ${activeHeroSlide === index
+                        ? "border-[var(--wasla-accent)] opacity-100"
+                        : "border-white/20 opacity-65 hover:border-white/70 hover:opacity-100"
+                      }`}
+                  >
+                    <img
+                      src={slide.thumbnail || slide.image}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                    />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                    <span className="absolute inset-x-2 bottom-2 text-start text-xs font-extrabold text-white">
+                      {slide.location}
+                    </span>
+                    {activeHeroSlide === index && (
+                      <span className="absolute inset-x-0 bottom-0 h-1 bg-[var(--wasla-accent)]" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {currentHeroSlide.type === "video" && (
+                <button
+                  type="button"
+                  onClick={toggleHeroVideo}
+                  aria-label={isVideoPlaying ? "Pause video" : "Play video"}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white hover:text-[#102B40]"
+                >
+                  {isVideoPlaying ? <Pause size={17} /> : <Play size={17} />}
+                </button>
+              )}
+
+              <div className="hidden shrink-0 text-sm font-bold text-white/70 lg:block">
+                {String(activeHeroSlide + 1).padStart(2, "0")}
+                <span className="mx-1 text-white/30">/</span>
+                {String(heroSlides.length).padStart(2, "0")}
+              </div>
             </div>
           </div>
-        </article>
-      ))}
-    </div>
-  </div>
-</section>
+        </div>
+      </section>
 
+      {/* 2. FEATURED DESTINATIONS */}
 
-      {/*  HOW WASLA WORKS  */}
+      <section className="relative overflow-hidden bg-[var(--wasla-background)] px-5 py-24 sm:px-8 lg:py-32">
+        <div className="pointer-events-none absolute -right-32 top-20 h-80 w-80 rounded-full bg-[var(--wasla-accent)]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -left-32 bottom-10 h-80 w-80 rounded-full bg-[var(--wasla-primary-light)]/10 blur-3xl" />
 
-      <section className="bg-[#F3EDE3] px-6 py-20 dark:bg-[#202A35]">
-        <div
-          ref={howItWorksReveal.ref}
-          className={`mx-auto max-w-7xl ${howItWorksReveal.className}`}
-        >
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <span className="text-sm font-bold uppercase tracking-widest text-[#E87525]">
-              {t.howItWorks.eyebrow}
-            </span>
+        <div className="relative mx-auto max-w-7xl">
+          <Reveal>
+            <SectionIntro
+              eyebrow={t.discover.eyebrow}
+              title={t.discover.title}
+              description={t.discover.description}
+              action="/governorates"
+              actionLabel={t.discover.all}
+              isArabic={isArabic}
+            />
+          </Reveal>
 
-            <h2 className="mt-3 text-3xl font-black text-[#10243A] dark:text-white sm:text-4xl">
-              {t.howItWorks.title}
-            </h2>
-
-            <p className="mt-4 leading-7 text-[#617080] dark:text-gray-300">
-              {t.howItWorks.description}
-            </p>
-
-            <div className="mx-auto mt-5 h-1 w-20 rounded-full bg-[#FF8A32]" />
-          </div>
-
-          <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
-            {t.howItWorks.steps.map((step, index) => {
-              const StepIcon = [Globe2, UserCheck, CalendarCheck][index];
+          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-16 lg:grid-cols-12 lg:grid-rows-3">
+            {featuredGovernorates.map((governorate, index) => {
+              const isFeatured = index === 0;
 
               return (
-                <div
-                  key={index}
-                  className="relative rounded-3xl border border-[#E8E5DE] bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl dark:border-white/10 dark:bg-[#171E27]"
+                <Reveal
+                  key={governorate.id}
+                  delay={index * 0.09}
+                  className={
+                    isFeatured
+                      ? "sm:col-span-2 lg:col-span-7 lg:row-span-3"
+                      : "lg:col-span-5"
+                  }
                 >
-                  <span className="absolute end-7 top-6 text-4xl font-black text-[#FF8A32]/20">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+                  <Link
+                    to={`/places?governorate=${encodeURIComponent(governorate.dataName)}`}
+                    className={`group relative isolate block h-full min-h-[270px] overflow-hidden rounded-[28px] bg-[var(--wasla-primary)] shadow-lg transition duration-500 hover:-translate-y-1 hover:shadow-2xl ${isFeatured
+                        ? "min-h-[540px] sm:min-h-[580px] lg:min-h-[790px]"
+                        : "min-h-[270px] sm:min-h-[300px] lg:min-h-0"
+                      }`}
+                  >
+                    <img
+                      src={getGovernorateImage(governorate)}
+                      alt={getGovernorateName(governorate)}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.src = "/images/egypt-pyramids.jpg";
+                      }}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                    />
 
-                  <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FF8A32]/15 text-[#E87525]">
-                    <StepIcon size={30} />
-                  </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#102B40]/95 via-[#102B40]/20 to-[#102B40]/5 transition group-hover:from-[#102B40]/95" />
 
-                  <h3 className="mb-3 text-xl font-black text-[#10243A] dark:text-white">
-                    {step.title}
-                  </h3>
+                    <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 sm:p-6 lg:p-7">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#102B40]/50 px-4 py-2 text-[11px] font-bold tracking-wider text-white backdrop-blur-md">
+                        <MapPin size={13} className="text-[var(--wasla-accent)]" />
+                        {t.discover.country}
+                      </span>
+                      <span className="font-mono text-xs font-semibold tracking-[0.2em] text-white/65">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </div>
 
-                  <p className="leading-7 text-[#617080] dark:text-gray-300">
-                    {step.description}
-                  </p>
-                </div>
+                    <div className="absolute inset-x-0 bottom-0 p-6 text-start sm:p-7 lg:p-8">
+                      <div className="mb-3 h-1 w-10 rounded-full bg-[var(--wasla-accent)] transition-all duration-500 group-hover:w-16" />
+                      <h3
+                        className={`font-black leading-tight text-white ${isFeatured
+                            ? "text-4xl sm:text-5xl lg:text-6xl"
+                            : "text-3xl sm:text-4xl"
+                          }`}
+                      >
+                        {getGovernorateName(governorate)}
+                      </h3>
+                      <div className="mt-5 flex items-center justify-between border-t border-white/25 pt-4">
+                        <span className="text-sm font-semibold text-white/90 transition-colors group-hover:text-[var(--wasla-accent)]">
+                          {t.discover.open}
+                        </span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 text-white transition-all group-hover:border-[var(--wasla-accent)] group-hover:bg-[var(--wasla-accent)] group-hover:text-[#102B40]">
+                          <Arrow size={19} />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                </Reveal>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* PLAN YOUR TRIP */}
+      {/* 3. FEATURED PLACES */}
 
-      <section className="bg-[#FFF8EF] px-6 pb-20 pt-20 dark:bg-[#171E27]">
-        <div
-          ref={planningReveal.ref}
-          className={`mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-12 ${planningReveal.className}`}
-        >
-          <div className="relative grid min-h-[350px] grid-cols-1 gap-8 overflow-hidden rounded-[30px] border border-[#E8E5DE] bg-white p-6 shadow-sm sm:p-10 lg:col-span-8 lg:grid-cols-2 lg:items-center lg:gap-8 dark:border-white/10 dark:bg-[#202A35]">
-            <div className="absolute -end-16 -top-16 h-56 w-56 rounded-full bg-[#FF8A32]/10 blur-3xl" />
+      <section className="wg bg-[var(--wg-bg)] px-5 py-24 sm:px-8 lg:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionIntro
+              eyebrow={t.places.eyebrow}
+              title={t.places.title}
+              description={t.places.description}
+              action="/places"
+              actionLabel={t.places.all}
+              isArabic={isArabic}
+            />
+          </Reveal>
 
-            <div className="relative z-10 w-full">
-              <span className="text-sm font-bold uppercase tracking-widest text-[#E87525]">
-                {t.planning.eyebrow}
-              </span>
+          <div className="mt-10 grid items-stretch gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {featuredPlaces.map((place, index) => {
+              const name = getPlaceName(place, lang);
+              const description = getPlaceDescription(place, lang);
+              const meta = getDestinationMeta(place.id);
 
-              <h2 className="mt-3 text-3xl font-black leading-tight text-[#10243A] dark:text-white sm:text-4xl">
-                {t.planning.title}
-              </h2>
-
-              <p className="mt-5 max-w-lg text-base leading-7 text-[#617080] dark:text-gray-300 sm:text-lg">
-                {t.planning.description}
-              </p>
-
-              <Link
-                to="/packages"
-                className="group my-5 inline-flex items-center gap-3 rounded-xl bg-[#FF8A32] px-7 py-4 font-extrabold text-[#10243A] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:bg-[#FFAD65]"
-              >
-                {t.planning.button}
-                <Arrow size={20} />
-              </Link>
-            </div>
-
-            <div className="relative z-10 grid w-full grid-cols-2 items-center gap-3 sm:gap-5">
-              <div className="h-36 rotate-[-4deg] overflow-hidden rounded-2xl border-4 border-[#E8E5DE] shadow-xl transition-transform duration-500 hover:-translate-y-2 dark:border-white/10 sm:h-48">
-                <img
-                  src="/images/governorates/fayoum.jpg"
-                  alt={isArabic ? "استكشف الفيوم" : "Explore Fayoum"}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="mt-8 h-36 rotate-[4deg] overflow-hidden rounded-2xl border-4 border-[#E8E5DE] shadow-xl transition-transform duration-500 hover:-translate-y-2 dark:border-white/10 sm:h-48">
-                <img
-                  src="/images/governorates/luxor.jpg"
-                  alt={isArabic ? "استكشف الأقصر" : "Explore Luxor"}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/*  WHY CHOOSE WASLA */}
-
-          <div className="flex min-h-[350px] flex-col justify-center rounded-[30px] border border-[#E8E5DE] bg-white p-8 shadow-sm lg:col-span-4 lg:p-7 dark:border-white/10 dark:bg-[#202A35]">
-            <span className="mb-3 text-sm font-bold uppercase tracking-widest text-[#E87525]">
-              {t.whyUs.eyebrow}
-            </span>
-
-            <h2 className="mb-9 text-2xl font-black text-[#10243A] dark:text-white sm:text-3xl">
-              {t.whyUs.title}
-            </h2>
-
-            <div className="space-y-6">
-              {t.whyUs.features.slice(0, 3).map((feature, index) => {
-                const FeatureIcon = [ShieldCheck, Star, Headset][index];
-
-                return (
-                  <div key={feature.title} className="flex items-center gap-4">
-                    <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                        index === 1 ? "bg-[#FF8A32]/15" : "bg-[#287C78]/15"
-                      }`}
+              return (
+                <Reveal key={place.id} delay={index * 0.1}>
+                  <article
+                    className="
+                      group flex h-full flex-col overflow-hidden
+                      rounded-[24px]
+                      border border-[var(--wasla-border)]
+                      bg-[var(--wasla-surface)]
+                      shadow-[0_5px_24px_var(--wasla-shadow)]
+                      transition-all duration-300
+                      hover:-translate-y-2
+                      hover:shadow-[0_18px_40px_var(--wasla-shadow-hover)]
+                    "
+                  >
+                    <Link
+                      to={`/places/${place.id}`}
+                      aria-label={name}
+                      className="relative block h-[250px] shrink-0 overflow-hidden bg-[var(--wasla-surface-alt)]"
                     >
-                      <FeatureIcon
-                        size={28}
-                        className={
-                          index === 1
-                            ? "fill-[#FF8A32] text-[#E87525]"
-                            : "text-[#287C78] dark:text-[#8BD5CA]"
-                        }
+                      <img
+                        src={place.imageUrl}
+                        alt={name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
-                    </div>
 
-                    <p className="font-bold text-[#10243A] dark:text-white">
-                      {feature.title}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/5" />
+
+                      <span className="absolute start-4 top-4 rounded-full border border-white/30 bg-white/95 px-3.5 py-2 text-xs font-extrabold text-[#183B56] shadow-sm backdrop-blur">
+                        {getCategoryLabel(place.category, lang) || t.places.eyebrow}
+                      </span>
+
+                      <span className="absolute bottom-4 start-4 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md">
+                        <MapPin size={14} className="text-[var(--wasla-accent)]" />
+                        {place.governorate || (isArabic ? "مصر" : "Egypt")}
+                      </span>
+                    </Link>
+
+                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="line-clamp-1 text-xl font-extrabold text-[var(--wasla-text)] transition-colors group-hover:text-[var(--wasla-primary)]">
+                          {name}
+                        </h3>
+
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--wasla-surface-alt)] px-3 py-1.5 text-xs font-extrabold text-[var(--wasla-text)]">
+                          <Star
+                            size={14}
+                            fill="currentColor"
+                            className="text-[var(--wasla-accent)]"
+                          />
+                          {meta?.rating ?? "—"}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 min-h-[52px] line-clamp-2 text-sm leading-7 text-[var(--wasla-muted)]">
+                        {description ||
+                          (isArabic
+                            ? "اكتشف هذا المكان واستمتع بتجربة سياحية مميزة في مصر."
+                            : "Discover this destination and enjoy a memorable experience in Egypt.")}
+                      </p>
+
+                      <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-[var(--wasla-surface-alt)] p-4">
+                        <div>
+                          <p className="text-xs font-medium text-[var(--wasla-muted)]">
+                            {t.places.price}
+                          </p>
+                          <p className="mt-1.5 text-base font-extrabold text-[var(--wasla-primary)]">
+                            {meta?.price != null
+                              ? `${meta.price} ${isArabic ? "جنيه" : "EGP"}`
+                              : "—"}
+                          </p>
+                        </div>
+
+                        <div className="border-s border-[var(--wasla-border)] ps-4">
+                          <p className="text-xs font-medium text-[var(--wasla-muted)]">
+                            {t.places.reviews}
+                          </p>
+                          <p className="mt-1.5 text-base font-extrabold text-[var(--wasla-text)]">
+                            {meta?.reviewsCount ?? "—"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <Link
+                        to={`/places/${place.id}`}
+                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--wasla-primary)] px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition-all duration-300 hover:bg-[var(--wasla-primary-dark)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wasla-accent)] focus-visible:ring-offset-2"
+                      >
+                        {t.places.details}
+                        <Arrow
+                          size={17}
+                          className="transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180"
+                        />
+                      </Link>
+                    </div>
+                  </article>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
-    </main>
+      {/* 4. FEATURED GUIDES */}
+
+      <section className="wg relative overflow-hidden bg-[var(--wg-bg)] px-5 py-24 sm:px-8 lg:py-28">
+        <div className="pointer-events-none absolute -end-24 top-10 h-72 w-72 rounded-full bg-[var(--wg-accent)]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-[var(--wg-teal)]/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl">
+          <Reveal>
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <span className="mb-4 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[var(--wg-accent)]">
+                  <span className="h-1.5 w-7 rounded-full bg-[var(--wg-accent)]" />
+                  {t.guides.featuredEyebrow}
+                </span>
+
+                <h2 className="text-3xl font-black leading-tight text-[var(--wg-ink)] sm:text-4xl lg:text-5xl">
+                  {t.guides.featuredTitle}
+                </h2>
+
+                <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--wg-muted)] sm:text-base">
+                  {t.guides.featuredDescription}
+                </p>
+              </div>
+
+              <Link
+                to="/guides"
+                className="wg-focus inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[var(--wg-line)] bg-[var(--wg-card)] px-6 py-3 text-sm font-extrabold text-[var(--wg-ink)] transition hover:border-[var(--wg-accent)] hover:text-[var(--wg-accent)]"
+              >
+                {t.guides.all}
+                <Arrow size={16} />
+              </Link>
+            </div>
+          </Reveal>
+
+          {guidesLoading ? (
+            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="h-[390px] animate-pulse rounded-3xl border border-[var(--wg-line)] bg-[var(--wg-card)]"
+                />
+              ))}
+            </div>
+          ) : featuredGuides.length > 0 ? (
+            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {featuredGuides.map((guide, index) => (
+                <Reveal key={guide.id || guide._id} delay={index * 0.1}>
+                  <GuideCard guide={guide} language={lang} />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 rounded-3xl border border-dashed border-[var(--wg-line)] bg-[var(--wg-card)] px-6 py-14 text-center">
+              <p className="text-lg font-bold text-[var(--wg-ink)]">
+                {t.guides.empty}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. FEATURED PACKAGES */}
+
+      <section className="bg-[var(--wasla-surface-alt)] px-5 py-24 sm:px-8 lg:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionIntro
+              eyebrow={t.packages.eyebrow}
+              title={t.packages.title}
+              description={t.packages.description}
+              action="/packages"
+              actionLabel={t.packages.all}
+              isArabic={isArabic}
+            />
+          </Reveal>
+
+          {featuredPackages.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {featuredPackages.map((item, index) => {
+                const id = getPackageId(item);
+                const title = getPackageName(item, lang);
+                const description = getPackageDescription(item, lang);
+                const price = getPackagePrice(item);
+                const duration = getPackageDuration(item, lang);
+                const image = getPackageImage(item);
+
+                return (
+                  <Reveal key={id || index} delay={index * 0.1}>
+                    <article className="group flex h-full flex-col overflow-hidden rounded-[26px] border border-[var(--wasla-border)] bg-[var(--wasla-surface)] shadow-[0_8px_30px_var(--wasla-shadow)] transition duration-500 hover:-translate-y-2 hover:shadow-[0_22px_50px_var(--wasla-shadow-hover)]">
+                      <Link
+                        to={id ? `/packages/${id}` : "/packages"}
+                        className="relative block h-[250px] overflow-hidden bg-[var(--wasla-surface-alt)]"
+                      >
+                        <img
+                          src={image}
+                          alt={title || t.packages.package}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.src = "/images/egypt-pyramids.jpg";
+                          }}
+                          className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                        />
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#102B40]/75 via-transparent to-transparent" />
+
+                        <span className="absolute start-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#102B40]/60 px-3 py-2 text-xs font-bold text-white backdrop-blur">
+                          <Sparkles size={14} className="text-[var(--wasla-accent)]" />
+                          {t.packages.featured}
+                        </span>
+
+                        <span className="absolute bottom-4 start-4 rounded-full bg-[var(--wasla-accent)] px-3 py-1.5 text-xs font-bold text-[#102B40]">
+                          {t.packages.package}
+                        </span>
+                      </Link>
+
+                      <div className="flex flex-1 flex-col p-6">
+                        <h3 className="text-xl font-black text-[var(--wasla-text)]">
+                          {title || t.packages.available}
+                        </h3>
+
+                        {description && (
+                          <p className="mt-3 line-clamp-3 text-sm leading-7 text-[var(--wasla-muted)]">
+                            {description}
+                          </p>
+                        )}
+
+                        <div className="mt-5 flex items-center gap-2 text-sm text-[var(--wasla-muted)]">
+                          <Clock3 size={17} className="text-[var(--wasla-primary-light)]" />
+                          <span>{t.packages.duration}:</span>
+                          <strong className="text-[var(--wasla-text)]">
+                            {duration}
+                          </strong>
+                        </div>
+
+                        <div className="mt-auto flex items-end justify-between gap-3 border-t border-[var(--wasla-border)] pt-5">
+                          <div>
+                            <p className="text-xs text-[var(--wasla-muted)]">
+                              {t.packages.from}
+                            </p>
+                            <p className="mt-1 text-xl font-black text-[var(--wasla-accent)]">
+                              {price != null
+                                ? `${Number(price).toLocaleString()} ${t.packages.currency}`
+                                : isArabic
+                                  ? "تواصل لمعرفة السعر"
+                                  : "See package details"}
+                            </p>
+                            {price != null && (
+                              <p className="mt-1 text-xs text-[var(--wasla-muted)]">
+                                {t.packages.person}
+                              </p>
+                            )}
+                          </div>
+
+                          <Link
+                            to={id ? `/packages/${id}` : "/packages"}
+                            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--wasla-primary)] px-4 py-3 text-xs font-extrabold text-white transition hover:bg-[var(--wasla-primary-dark)] sm:text-sm"
+                          >
+                            {t.packages.details}
+                            <Arrow size={15} />
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-dashed border-[var(--wasla-border)] bg-[var(--wasla-surface)] px-6 py-14 text-center">
+              <p className="text-lg font-bold text-[var(--wasla-text)]">
+                {t.packages.empty}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 6. HOW WASLA WORKS */}
+
+      <section className="bg-[var(--wasla-background)] px-5 py-24 sm:px-8 lg:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal>
+            <SectionIntro
+              eyebrow={t.how.eyebrow}
+              title={t.how.title}
+              description={t.how.description}
+              isArabic={isArabic}
+            />
+          </Reveal>
+
+          <div className="relative grid gap-6 md:grid-cols-3">
+            {t.how.steps.map(([title, description], index) => {
+              const icons = [Compass, Heart, CalendarDays];
+              const Icon = icons[index];
+
+              return (
+                <Reveal key={title} delay={index * 0.12}>
+                  <div className="relative h-full rounded-[26px] border border-[var(--wasla-border)] bg-[var(--wasla-surface)] p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                    <div className="mb-7 flex items-center justify-between">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--wasla-primary-soft)] text-[var(--wasla-primary)]">
+                        <Icon size={25} />
+                      </span>
+                      <span className="font-mono text-4xl font-black text-[var(--wasla-border)]">
+                        0{index + 1}
+                      </span>
+                    </div>
+                    <h3 className="text-2xl font-black text-[var(--wasla-text)]">
+                      {title}
+                    </h3>
+                    <p className="mt-4 text-sm leading-8 text-[var(--wasla-muted)]">
+                      {description}
+                    </p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+      </main>
   );
 }
 
