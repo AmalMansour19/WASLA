@@ -1,413 +1,789 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import {
-    Link,
-    NavLink,
-    useLocation,
-    useNavigate,
-} from 'react-router-dom';
-
-import {
-    Languages,
     Menu,
-    Moon,
-    Sun,
     X,
-    UserCircle,
-    LogOut,
+    Globe2,
+    Sun,
+    Moon,
     ChevronDown,
+    Compass,
+    MapPinned,
+    Users,
+    Package,
+    Info,
+    Mail,
+    LogOut,
     LayoutDashboard,
-    MapPin,
-} from 'lucide-react';
+    ArrowUpRight,
+} from "lucide-react";
 
-import { usePreferences } from '../../app/contexts/PreferencesContext.jsx';
-import { useAuth } from '../../app/contexts/AuthContext.jsx';
+import { useAuth } from "../../app/contexts/AuthContext";
+import { usePreferences } from "../../app/contexts/PreferencesContext";
 
-const publicLinks = [
-    { to: '/', key: 'home', end: true },
-    { to: '/places', key: 'explore' },
-    { to: '/guides', key: 'guides' },
-    { to: '/packages', key: 'packages' },
-    { to: '/about', key: 'about' },
-    { to: '/contact', key: 'contact' },
-];
-
-const roleLinks = {
-    guest: publicLinks,
-
-    tourist: [
-        { to: '/', key: 'home', end: true },
-        { to: '/places', key: 'explore' },
-        { to: '/guides', key: 'guides' },
-        { to: '/packages', key: 'packages' },
-    ],
-
-    guide: [
-        { to: '/', key: 'home', end: true },
-        { to: '/places', key: 'explore' },
-        { to: '/packages', key: 'packages' },
-    ],
-
-    admin: [
-        { to: '/dashboard/admin', key: 'dashboard' },
-        { to: '/places', key: 'explore' },
-        { to: '/guides', key: 'guides' },
-        { to: '/packages', key: 'packages' },
-    ],
-};
-
-function BrandLogo() {
+function WaslaLogo({ onClick }) {
     return (
         <Link
             to="/"
-            className="group flex shrink-0 items-center gap-3"
-            aria-label="WASLA home"
+            onClick={onClick}
+            aria-label="WASLA - Discover Egypt"
+            className="group flex shrink-0 items-center"
         >
-            <span className="relative flex h-12 w-12 items-center justify-center">
-                <span className="absolute inset-0 rotate-[-8deg] rounded-2xl bg-[#FF8A32] transition-transform duration-300 group-hover:rotate-0" />
-
-                <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-white/20 bg-[#102B43] text-[#FF8A32]">
-                    <MapPin size={29} strokeWidth={2.5} />
-                </span>
-
-                <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-[#102B43] bg-[#FFD08A]" />
-            </span>
-
-            <span className="flex flex-col">
-                <span className="text-[27px] font-black italic leading-none tracking-[0.08em] text-white transition-colors duration-300 group-hover:text-[#FFAD65]">
-                    WASLA
-                </span>
-
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#FF9A4D]">
-                    Explore Egypt
-                </span>
-            </span>
+            <img
+                src="/images/wasla-logo.png"
+                alt="WASLA - Discover Egypt"
+                className="
+                    h-[54px] w-[175px] object-contain
+                    transition-transform duration-300
+                    group-hover:scale-[1.025]
+                    sm:h-[64px] sm:w-[210px]
+                    lg:h-[72px] lg:w-[235px]
+                    2xl:h-[78px] 2xl:w-[255px]
+                "
+            />
         </Link>
     );
 }
 
-function UserAvatar({ user, size = 'normal' }) {
-    const sizeClass = size === 'small' ? 'h-9 w-9' : 'h-8 w-8';
+function getInitials(name) {
+    return (
+        name
+            ?.trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")
+            .toUpperCase() || "U"
+    );
+}
+
+function Avatar({ user, size = "normal" }) {
+    const dimensions =
+        size === "small" ? "h-10 w-10" : "h-11 w-11";
 
     return (
-        <span
-            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF8A32] bg-white/10 ${sizeClass}`}
+        <div
+            className={`
+                ${dimensions}
+                flex shrink-0 items-center justify-center
+                overflow-hidden rounded-full
+                border-2 border-[#F5A623]/80
+                bg-[#183B56]
+                text-sm font-extrabold text-[#FFD477]
+                shadow-md
+            `}
         >
             {user?.image ? (
                 <img
                     src={user.image}
-                    alt={user?.name || 'User'}
+                    alt={user.name || "Profile"}
                     className="h-full w-full object-cover"
                 />
             ) : (
-                <UserCircle size={size === 'small' ? 22 : 20} />
+                getInitials(user?.name)
             )}
-        </span>
+        </div>
     );
 }
 
-function Navbar() {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+export default function Navbar() {
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [languageOpen, setLanguageOpen] = useState(false);
+    const [accountOpen, setAccountOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
 
-    const location = useLocation();
-    const navigate = useNavigate();
+    const { user, isAuthenticated, logout } = useAuth();
 
     const {
         language,
         toggleLanguage,
         theme,
         toggleTheme,
-        t,
     } = usePreferences();
 
-    const { user, isAuthenticated, logout } = useAuth();
+    const isArabic = language === "ar";
 
-    const dashboardRoutes = {
-        tourist: '/dashboard/tourist',
-        guide: '/dashboard/guide',
-        admin: '/dashboard/admin',
-    };
-
-    const roleLabels = {
-        tourist: language === 'ar' ? 'سائح' : 'Tourist',
-        guide: language === 'ar' ? 'مرشد سياحي' : 'Tour Guide',
-        admin: language === 'ar' ? 'مدير النظام' : 'Admin',
-    };
-
-    const dashboardLabels = {
-        ar: 'لوحة التحكم',
-        en: 'Dashboard',
-    };
-
-    const dashboardPath = dashboardRoutes[user?.role];
-
-    const currentLinks = isAuthenticated
-        ? roleLinks[user?.role] || publicLinks
-        : roleLinks.guest;
-
+    // Detect scroll and change navbar appearance.
     useEffect(() => {
-        setIsMenuOpen(false);
-        setIsAccountMenuOpen(false);
-    }, [location.pathname]);
+        const handleScroll = () => {
+            setScrolled(window.scrollY > 35);
+        };
 
-    const getLinkClass = ({ isActive }) => `
-        relative rounded-full px-2 py-2.5 text-sm font-bold
-        transition-all duration-200 ease-out
-        ${isActive
-            ? 'bg-[#FF8A32] text-[#10243A] shadow-md shadow-[#FF8A32]/20'
-            : 'text-[#E6EDF4] hover:bg-white/10 hover:text-[#FFAD65]'
-        }
-    `;
+        handleScroll();
 
-    const actionButtonClass = `
-        inline-flex h-10 items-center justify-center gap-2
-        rounded-xl border border-white/20 bg-white/[0.04]
-        px-3 text-sm font-semibold text-white
-        transition-all duration-300
-        hover:border-[#FF8A32] hover:bg-[#FF8A32]/10
-        hover:text-[#FFAD65]
-    `;
+        window.addEventListener("scroll", handleScroll, {
+            passive: true,
+        });
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
+
+    const labels = {
+        en: {
+            home: "Home",
+            places: "Destinations",
+            guides: "Find a Guide",
+            packages: "Tour Packages",
+            about: "About Us",
+            contact: "Contact",
+            login: "Log In",
+            signup: "Get Started",
+            dashboard: "Dashboard",
+            logout: "Log Out",
+            subtitle: "DISCOVER THE BEAUTY OF EGYPT",
+            account: "My Account",
+        },
+        ar: {
+            home: "الرئيسية",
+            places: "الوجهات",
+            guides: "اكتشف مرشدًا",
+            packages: "الرحلات السياحية",
+            about: "من نحن",
+            contact: "تواصل معنا",
+            login: "تسجيل الدخول",
+            signup: "ابدأ رحلتك",
+            dashboard: "لوحة التحكم",
+            logout: "تسجيل الخروج",
+            subtitle: "اكتشف جمال مصر",
+            account: "حسابي",
+        },
+    };
+
+    const t = labels[isArabic ? "ar" : "en"];
+
+    const navItems = [
+        { label: t.home, to: "/", icon: Compass },
+        { label: t.places, to: "/places", icon: MapPinned },
+        { label: t.guides, to: "/guides", icon: Users },
+        { label: t.packages, to: "/packages", icon: Package },
+        { label: t.about, to: "/about", icon: Info },
+        { label: t.contact, to: "/contact", icon: Mail },
+    ];
+
+    function closeMenus() {
+        setMobileOpen(false);
+        setLanguageOpen(false);
+        setAccountOpen(false);
+    }
 
     function handleLogout() {
         logout();
-        setIsAccountMenuOpen(false);
-        setIsMenuOpen(false);
-        navigate('/');
+        closeMenus();
     }
 
-    function renderNavigationLinks(mobile = false) {
-        return currentLinks.map((item) => (
-            <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => {
-                    setIsMenuOpen(false);
-                    setIsAccountMenuOpen(false);
-                }}
-                className={
-                    mobile
-                        ? ({ isActive }) => `
-                            rounded-xl px-4 py-3 text-sm font-bold
-                            transition-all duration-300
-                            ${isActive
-                                ? 'bg-[#FF8A32] text-[#10243A]'
-                                : 'text-white hover:bg-white/10 hover:text-[#FFAD65]'
-                            }
-                        `
-                        : getLinkClass
-                }
-            >
-                {item.key === 'dashboard'
-                    ? dashboardLabels[language]
-                    : t(item.key)}
-            </NavLink>
-        ));
+    function handleLanguage() {
+        toggleLanguage();
+        closeMenus();
     }
 
     return (
-        <header className="sticky top-0 z-50 border-b border-white/10 bg-[#10243A] shadow-xl shadow-[#071727]/20">
-            <nav
-                className="mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
-                aria-label="Main navigation"
+        <>
+            <style>{`
+                .wasla-nav-link {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    width: fit-content;
+                    min-height: 44px;
+                    padding: 7px 0 12px;
+                    white-space: nowrap;
+                    font-size: 14px;
+                    font-weight: 700;
+                    letter-spacing: -0.01em;
+                    color: rgba(255,255,255,.90);
+                    transition: color 250ms ease;
+                }
+
+                .wasla-nav-link::after {
+                    content: "";
+                    position: absolute;
+                    inset-inline-start: 0;
+                    bottom: 2px;
+                    width: 0;
+                    height: 3px;
+                    border-radius: 20px;
+                    background: linear-gradient(
+                        90deg,
+                        #F5A623,
+                        #F28A38
+                    );
+                    box-shadow: 0 0 12px rgba(245,166,35,.35);
+                    transition: width 300ms ease;
+                }
+
+                .wasla-nav-link:hover,
+                .wasla-nav-link.active {
+                    color: #FFD477;
+                }
+
+                .wasla-nav-link:hover::after,
+                .wasla-nav-link.active::after {
+                    width: 100%;
+                }
+
+                .wasla-primary-button {
+                    position: relative;
+                    isolation: isolate;
+                    overflow: hidden;
+                    background: linear-gradient(
+                        115deg,
+                        #FFD477 0%,
+                        #F5A623 48%,
+                        #F28A38 100%
+                    );
+                    box-shadow: 0 5px 18px rgba(242,138,56,.20);
+                    transition:
+                        transform 300ms ease,
+                        box-shadow 300ms ease,
+                        filter 300ms ease;
+                }
+
+                .wasla-primary-button:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 9px 26px rgba(242,138,56,.32);
+                    filter: saturate(1.08);
+                }
+
+                .wasla-primary-button:active {
+                    transform: translateY(0);
+                }
+
+                @media (min-width: 1536px) {
+                    .wasla-nav-link {
+                        font-size: 15px;
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .wasla-nav-link,
+                    .wasla-nav-link::after,
+                    .wasla-primary-button {
+                        transition: none;
+                    }
+                }
+            `}</style>
+
+            <header
+                dir={isArabic ? "rtl" : "ltr"}
+                className={`
+                    fixed inset-x-0 top-0
+                    z-[9999] w-full
+                    px-3 sm:px-5 lg:px-7
+                    transition-all duration-300
+                    ${scrolled ? "pt-2" : "pt-0"}
+                `}
             >
-                <BrandLogo />
+                <div className="relative mx-auto max-w-[1600px]">
 
-                {/* Desktop Navigation */}
-                <div className="hidden items-center gap-1 xl:flex">
-                    {renderNavigationLinks()}
-                </div>
-
-                {/* Actions */}
-                <div className="flex shrink-0 items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={toggleLanguage}
-                        className={actionButtonClass}
-                        aria-label={t('language')}
-                        title={t('language')}
+                    <nav
+                        className={`
+                            relative
+                            border border-[#D9A441]/20
+                            transition-all duration-300
+                            ${
+                                scrolled
+                                    ? `
+                                        rounded-[20px]
+                                        bg-[#102B40]/95
+                                        shadow-[0_12px_38px_rgba(5,20,35,0.38)]
+                                        backdrop-blur-2xl
+                                    `
+                                    : `
+                                        rounded-b-[20px]
+                                        rounded-t-none
+                                        border-t-0
+                                        bg-[#102B40]/35
+                                        shadow-[0_8px_25px_rgba(5,20,35,0.12)]
+                                        backdrop-blur-md
+                                    `
+                            }
+                        `}
                     >
-                        <Languages size={17} />
-                        <span>
-                            {language === 'en' ? 'العربية' : 'English'}
-                        </span>
-                    </button>
+                        <div
+                            className="
+                                flex min-h-[82px] items-center
+                                justify-between gap-3
+                                px-3 sm:px-5
+                                lg:min-h-[92px] lg:px-6
+                            "
+                        >
+                            <WaslaLogo onClick={closeMenus} />
 
-                    <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 text-white transition-all duration-300 hover:border-[#FF8A32] hover:bg-[#FF8A32]/10 hover:text-[#FFAD65]"
-                        aria-label={t('appearance')}
-                        title={t('appearance')}
-                    >
-                        {theme === 'light' ? (
-                            <Moon size={18} />
-                        ) : (
-                            <Sun size={18} />
-                        )}
-                    </button>
-
-                    {/* Desktop Authentication */}
-                    <div className="relative hidden lg:block">
-                        {!isAuthenticated ? (
-                            <div className="flex items-center gap-2">
-                                <Link to="/login" className={actionButtonClass}>
-                                    {t('login')}
-                                </Link>
-
-                                <Link
-                                    to="/signup"
-                                    className="inline-flex h-10 items-center justify-center rounded-xl bg-[#FF8A32] px-4 text-sm font-extrabold text-[#10243A] shadow-md shadow-[#FF8A32]/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#FFAD65] hover:shadow-lg"
-                                >
-                                    {t('signup')}
-                                </Link>
+                            {/* Desktop Navigation */}
+                            <div className="hidden items-center gap-4 xl:flex 2xl:gap-6">
+                                {navItems.map((item) => (
+                                    <NavLink
+                                        key={item.to}
+                                        to={item.to}
+                                        end={item.to === "/"}
+                                        className={({ isActive }) =>
+                                            `wasla-nav-link ${
+                                                isActive ? "active" : ""
+                                            }`
+                                        }
+                                    >
+                                        {item.label}
+                                    </NavLink>
+                                ))}
                             </div>
-                        ) : (
-                            <div className="relative">
+
+                            {/* Desktop Actions */}
+                            <div className="hidden shrink-0 items-center gap-2 xl:flex">
+
+                                {/* Language */}
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setLanguageOpen(!languageOpen)
+                                        }
+                                        aria-expanded={languageOpen}
+                                        className="
+                                            flex h-10 items-center gap-2
+                                            rounded-full border border-white/10
+                                            bg-white/[0.04] px-3
+                                            text-xs font-bold text-white
+                                            transition-all duration-300
+                                            hover:border-[#F5A623]/50
+                                            hover:bg-white/[0.08]
+                                        "
+                                    >
+                                        <Globe2
+                                            size={16}
+                                            className="text-[#F5A623]"
+                                        />
+                                        {isArabic ? "AR" : "EN"}
+                                        <ChevronDown
+                                            size={13}
+                                            className={`transition-transform ${
+                                                languageOpen ? "rotate-180" : ""
+                                            }`}
+                                        />
+                                    </button>
+
+                                    {languageOpen && (
+                                        <div className="
+                                            absolute end-0 top-full z-[10000] mt-3
+                                            w-40 overflow-hidden rounded-2xl
+                                            border border-white/10
+                                            bg-[#15364F] p-1.5 shadow-2xl
+                                        ">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (isArabic) {
+                                                        handleLanguage();
+                                                    } else {
+                                                        setLanguageOpen(false);
+                                                    }
+                                                }}
+                                                className={`
+                                                    w-full rounded-xl px-3 py-2.5
+                                                    text-start text-sm transition
+                                                    hover:bg-white/10
+                                                    ${!isArabic
+                                                        ? "text-[#FFD477]"
+                                                        : "text-white/75"
+                                                    }
+                                                `}
+                                            >
+                                                English
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (!isArabic) {
+                                                        handleLanguage();
+                                                    } else {
+                                                        setLanguageOpen(false);
+                                                    }
+                                                }}
+                                                className={`
+                                                    w-full rounded-xl px-3 py-2.5
+                                                    text-start text-sm transition
+                                                    hover:bg-white/10
+                                                    ${isArabic
+                                                        ? "text-[#FFD477]"
+                                                        : "text-white/75"
+                                                    }
+                                                `}
+                                            >
+                                                العربية
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Theme */}
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        setIsAccountMenuOpen((current) => !current)
-                                    }
-                                    className={actionButtonClass}
-                                    aria-expanded={isAccountMenuOpen}
+                                    onClick={toggleTheme}
+                                    aria-label="Toggle theme"
+                                    className="
+                                        flex h-10 w-10 items-center justify-center
+                                        rounded-full border border-white/10
+                                        bg-white/[0.04] text-[#FFD477]
+                                        transition-all duration-300
+                                        hover:border-[#F5A623]/50
+                                        hover:bg-white/[0.1]
+                                    "
                                 >
-                                    <UserAvatar user={user} />
-
-                                    <span className="max-w-28 truncate">
-                                        {user?.name}
-                                    </span>
-
-                                    <ChevronDown size={15} />
+                                    {theme === "dark" ? (
+                                        <Sun size={17} />
+                                    ) : (
+                                        <Moon size={17} />
+                                    )}
                                 </button>
 
-                                {isAccountMenuOpen && (
-                                    <div className="absolute end-0 top-full mt-3 w-60 rounded-2xl border border-white/10 bg-[#10243A] p-3 shadow-2xl shadow-black/30">
-                                        <div className="flex items-center gap-3 border-b border-white/10 px-3 pb-3">
-                                            <UserAvatar user={user} />
+                                <div className="mx-1 h-7 w-px bg-white/10" />
 
+                                {/* Account or Auth Buttons */}
+                                {isAuthenticated ? (
+                                    <div className="relative">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setAccountOpen(!accountOpen)
+                                            }
+                                            aria-expanded={accountOpen}
+                                            className="
+                                                flex items-center gap-2.5
+                                                rounded-full
+                                                border border-[#D9A441]/30
+                                                bg-white/[0.05] p-1.5 pe-3
+                                                transition-all duration-300
+                                                hover:border-[#F5A623]/70
+                                                hover:bg-white/[0.09]
+                                            "
+                                        >
+                                            <Avatar user={user} size="small" />
+
+                                            <span className="
+                                                max-w-[105px] truncate
+                                                text-xs font-bold text-white
+                                            ">
+                                                {user?.name || t.account}
+                                            </span>
+
+                                            <ChevronDown
+                                                size={15}
+                                                className={`
+                                                    text-[#FFD477]
+                                                    transition-transform
+                                                    ${accountOpen ? "rotate-180" : ""}
+                                                `}
+                                            />
+                                        </button>
+
+                                        {accountOpen && (
+                                            <div className="
+                                                absolute end-0 top-full z-[10000] mt-3
+                                                w-60 overflow-hidden rounded-2xl
+                                                border border-white/10
+                                                bg-[#15364F] p-2
+                                                shadow-[0_15px_45px_rgba(0,0,0,.3)]
+                                            ">
+                                                <div className="
+                                                    flex items-center gap-3
+                                                    border-b border-white/10
+                                                    px-3 py-3
+                                                ">
+                                                    <Avatar user={user} size="small" />
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-bold text-white">
+                                                            {user?.name}
+                                                        </p>
+                                                        <p className="mt-1 truncate text-xs text-white/50">
+                                                            {user?.email}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <Link
+                                                    to="/dashboard"
+                                                    onClick={closeMenus}
+                                                    className="
+                                                        mt-2 flex items-center gap-3
+                                                        rounded-xl px-3 py-3
+                                                        text-sm font-semibold
+                                                        text-white/85 transition
+                                                        hover:bg-white/10
+                                                        hover:text-[#FFD477]
+                                                    "
+                                                >
+                                                    <LayoutDashboard
+                                                        size={17}
+                                                        className="text-[#F5A623]"
+                                                    />
+                                                    {t.dashboard}
+                                                </Link>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={handleLogout}
+                                                    className="
+                                                        flex w-full items-center gap-3
+                                                        rounded-xl px-3 py-3
+                                                        text-sm font-semibold
+                                                        text-red-300 transition
+                                                        hover:bg-red-500/10
+                                                    "
+                                                >
+                                                    <LogOut size={17} />
+                                                    {t.logout}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
+                                        <Link
+                                            to="/login"
+                                            className="
+                                                whitespace-nowrap rounded-full
+                                                px-3 py-2.5 text-[13px]
+                                                font-bold text-white/90
+                                                transition-colors
+                                                hover:text-[#FFD477]
+                                            "
+                                        >
+                                            {t.login}
+                                        </Link>
+
+                                        <Link
+                                            to="/signup"
+                                            className="
+                                                wasla-primary-button group
+                                                flex h-11 items-center gap-2.5
+                                                whitespace-nowrap rounded-xl
+                                                border border-[#FFD477]/40
+                                                px-5 text-[13px] font-extrabold
+                                                text-[#102B40]
+                                            "
+                                        >
+                                            <span>{t.signup}</span>
+                                            <ArrowUpRight
+                                                size={17}
+                                                strokeWidth={2.5}
+                                                className="
+                                                    transition-transform duration-300
+                                                    group-hover:-translate-y-1
+                                                    group-hover:translate-x-1
+                                                "
+                                            />
+                                        </Link>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Mobile Controls */}
+                            <div className="flex shrink-0 items-center gap-2 xl:hidden">
+                                <button
+                                    type="button"
+                                    onClick={toggleTheme}
+                                    aria-label="Toggle theme"
+                                    className="
+                                        flex h-9 w-9 items-center justify-center
+                                        rounded-full border border-white/10
+                                        text-[#FFD477] transition
+                                        hover:bg-white/10
+                                    "
+                                >
+                                    {theme === "dark" ? (
+                                        <Sun size={17} />
+                                    ) : (
+                                        <Moon size={17} />
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleLanguage}
+                                    aria-label="Change language"
+                                    className="
+                                        flex h-9 items-center gap-1.5
+                                        rounded-full border border-white/10
+                                        px-2.5 text-[11px] font-bold
+                                        text-white transition
+                                        hover:border-[#F5A623]/50
+                                    "
+                                >
+                                    <Globe2
+                                        size={14}
+                                        className="text-[#F5A623]"
+                                    />
+                                    {isArabic ? "EN" : "AR"}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileOpen(!mobileOpen)}
+                                    aria-label={
+                                        mobileOpen ? "Close menu" : "Open menu"
+                                    }
+                                    aria-expanded={mobileOpen}
+                                    className="
+                                        flex h-10 w-10 items-center justify-center
+                                        rounded-xl border border-[#F5A623]/30
+                                        bg-[#F5A623]/10 text-[#FFD477]
+                                        transition-all duration-300
+                                        hover:bg-[#F5A623]/20
+                                    "
+                                >
+                                    {mobileOpen ? (
+                                        <X size={21} />
+                                    ) : (
+                                        <Menu size={21} />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Mobile Menu */}
+                        <div
+                            className={`
+                                overflow-hidden transition-all duration-300
+                                xl:hidden
+                                ${
+                                    mobileOpen
+                                        ? "max-h-[750px] border-t border-white/10 opacity-100"
+                                        : "max-h-0 border-t border-transparent opacity-0"
+                                }
+                            `}
+                        >
+                            <div className="space-y-1 px-4 py-4 sm:px-6">
+                                {navItems.map((item) => {
+                                    const Icon = item.icon;
+
+                                    return (
+                                        <NavLink
+                                            key={item.to}
+                                            to={item.to}
+                                            end={item.to === "/"}
+                                            onClick={closeMenus}
+                                            className={({ isActive }) => `
+                                                flex items-center gap-3
+                                                rounded-xl px-4 py-3
+                                                text-sm font-semibold
+                                                transition-all duration-200
+                                                ${
+                                                    isActive
+                                                        ? "bg-[#F5A623]/15 text-[#FFD477]"
+                                                        : "text-white/80 hover:bg-white/5 hover:text-white"
+                                                }
+                                            `}
+                                        >
+                                            <Icon
+                                                size={18}
+                                                className="text-[#F5A623]"
+                                            />
+                                            {item.label}
+                                        </NavLink>
+                                    );
+                                })}
+
+                                <div className="my-3 h-px bg-white/10" />
+
+                                {isAuthenticated ? (
+                                    <>
+                                        <div className="
+                                            flex items-center gap-3
+                                            rounded-xl border border-white/10
+                                            bg-white/[0.04] px-4 py-3
+                                        ">
+                                            <Avatar user={user} size="small" />
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-bold text-white">
                                                     {user?.name}
                                                 </p>
-
-                                                <p className="mt-1 text-xs text-[#FFAD65]">
-                                                    {roleLabels[user?.role] || user?.role}
+                                                <p className="truncate text-xs text-white/50">
+                                                    {user?.email}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        {dashboardPath && (
-                                            <Link
-                                                to={dashboardPath}
-                                                onClick={() => setIsAccountMenuOpen(false)}
-                                                className="mt-2 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 hover:text-[#FFAD65]"
-                                            >
-                                                <LayoutDashboard size={17} />
-                                                {dashboardLabels[language]}
-                                            </Link>
-                                        )}
+                                        <Link
+                                            to="/dashboard"
+                                            onClick={closeMenus}
+                                            className="
+                                                flex items-center gap-3
+                                                rounded-xl px-4 py-3
+                                                text-sm font-bold text-white
+                                                transition hover:bg-white/5
+                                            "
+                                        >
+                                            <LayoutDashboard
+                                                size={18}
+                                                className="text-[#F5A623]"
+                                            />
+                                            {t.dashboard}
+                                        </Link>
 
                                         <button
                                             type="button"
                                             onClick={handleLogout}
-                                            className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/10"
+                                            className="
+                                                flex w-full items-center gap-3
+                                                rounded-xl px-4 py-3
+                                                text-sm font-bold text-red-300
+                                                transition hover:bg-red-500/10
+                                            "
                                         >
-                                            <LogOut size={17} />
-                                            {language === 'ar' ? 'تسجيل الخروج' : 'Logout'}
+                                            <LogOut size={18} />
+                                            {t.logout}
                                         </button>
+                                    </>
+                                ) : (
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <Link
+                                            to="/login"
+                                            onClick={closeMenus}
+                                            className="
+                                                rounded-xl border border-white/15
+                                                px-4 py-3 text-center
+                                                text-sm font-bold text-white
+                                                transition hover:bg-white/5
+                                            "
+                                        >
+                                            {t.login}
+                                        </Link>
+
+                                        <Link
+                                            to="/signup"
+                                            onClick={closeMenus}
+                                            className="
+                                                wasla-primary-button
+                                                rounded-xl px-4 py-3
+                                                text-center text-sm font-extrabold
+                                                text-[#102B40]
+                                            "
+                                        >
+                                            {t.signup}
+                                        </Link>
                                     </div>
                                 )}
-                            </div>
-                        )}
-                    </div>
 
-                    {/* Mobile Toggle */}
-                    <button
-                        type="button"
-                        onClick={() => setIsMenuOpen((current) => !current)}
-                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 text-white transition hover:border-[#FF8A32] hover:bg-[#FF8A32]/10 lg:hidden"
-                        aria-label={isMenuOpen ? t('closeMenu') : t('menu')}
-                        aria-expanded={isMenuOpen}
-                        aria-controls="mobile-navigation"
-                    >
-                        {isMenuOpen ? <X size={21} /> : <Menu size={21} />}
-                    </button>
-                </div>
-            </nav>
-
-            {/* Mobile Navigation */}
-            {isMenuOpen && (
-                <div
-                    id="mobile-navigation"
-                    className="border-t border-white/10 bg-[#10243A] px-4 py-5 shadow-xl lg:hidden sm:px-6"
-                >
-                    <div className="mx-auto flex max-w-7xl flex-col gap-2">
-                        {renderNavigationLinks(true)}
-
-                        <div className="my-2 border-t border-white/10" />
-
-                        {!isAuthenticated ? (
-                            <div className="flex flex-col gap-2">
-                                <Link
-                                    to="/login"
-                                    onClick={() => setIsMenuOpen(false)}
-                                    className="rounded-xl border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/10"
-                                >
-                                    {t('login')}
-                                </Link>
-
-                                <Link
-                                    to="/signup"
-                                    onClick={() => setIsMenuOpen(false)}
-                                    className="rounded-xl bg-[#FF8A32] px-4 py-3 text-center text-sm font-extrabold text-[#10243A] transition hover:bg-[#FFAD65]"
-                                >
-                                    {t('signup')}
-                                </Link>
-                            </div>
-                        ) : (
-                            <div className="rounded-xl border border-white/10 p-4">
-                                <div className="mb-3 flex items-center gap-3">
-                                    <UserAvatar user={user} size="small" />
-
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-bold text-white">
-                                            {user?.name}
-                                        </p>
-
-                                        <p className="text-xs text-[#FFAD65]">
-                                            {roleLabels[user?.role] || user?.role}
-                                        </p>
-                                    </div>
+                                <div className="
+                                    flex items-center justify-center gap-3 pt-4
+                                ">
+                                    <span className="h-px w-7 bg-[#F5A623]/40" />
+                                    <span className="
+                                        text-[9px] font-bold tracking-[0.2em]
+                                        text-white/45
+                                    ">
+                                        {t.subtitle}
+                                    </span>
+                                    <span className="h-px w-7 bg-[#F5A623]/40" />
                                 </div>
-
-                                {dashboardPath && (
-                                    <Link
-                                        to={dashboardPath}
-                                        onClick={() => setIsMenuOpen(false)}
-                                        className="mb-2 flex items-center justify-center gap-2 rounded-lg border border-white/20 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-                                    >
-                                        <LayoutDashboard size={17} />
-                                        {dashboardLabels[language]}
-                                    </Link>
-                                )}
-
-                                <button
-                                    type="button"
-                                    onClick={handleLogout}
-                                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
-                                >
-                                    <LogOut size={17} />
-                                    {language === 'ar' ? 'تسجيل الخروج' : 'Logout'}
-                                </button>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    </nav>
                 </div>
-            )}
-        </header>
+            </header>
+        </>
     );
 }
-
-export default Navbar;
