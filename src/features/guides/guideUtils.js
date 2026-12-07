@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 export const LANGUAGE_NAMES = {
     en: {
         ar: 'Arabic', en: 'English', fr: 'French', de: 'German', es: 'Spanish',
@@ -163,24 +165,15 @@ export function saveFavorites(ids) {
     }
 }
 
-/**
- * Guide bookings stored in localStorage.
- *
- * A booking looks like:
- * {
- *   id, guideId, guideNameEn, guideNameAr,
- *   date: 'YYYY-MM-DD', days, travelers, pricePerDay, total,
- *   status: 'pending' | 'confirmed' | 'rejected',
- *   createdAt: ISO string
- * }
- *
- * "expired" is NOT stored. It is calculated: a booking that is still
- * pending after its date has passed. Use getBookingStatus(booking) everywhere
- * you show a status, so it always stays correct without any extra work.
- */
-
-export const BOOKINGS_KEY = 'wasla-guide-bookings';
-const CHANGE_EVENT = 'wasla-guide-bookings-changed';
+// ---------- Guide bookings (shared localStorage) ----------
+// Same key and record shape the tourist side (bookingService.js) and the guide
+// "Booking Requests" page use, so a booking made from a guide profile shows up there.
+//
+// A guide booking record:
+// { id, itemType: 'guide', itemId, itemName, itemNameAr, userId, touristName,
+//   touristCountry, bookingDate: 'YYYY-MM-DD', days, guests, pricePerDay,
+//   totalPrice, status: 'Pending', createdAt }
+export const BOOKINGS_KEY = 'wasla_bookings';
 
 /** Today as YYYY-MM-DD in the user's local time zone. */
 export function todayISO() {
@@ -189,7 +182,7 @@ export function todayISO() {
     return d.toISOString().slice(0, 10);
 }
 
-export function loadBookings() {
+function readBookings() {
     try {
         const raw = localStorage.getItem(BOOKINGS_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
@@ -199,68 +192,112 @@ export function loadBookings() {
     }
 }
 
-function saveBookings(list) {
-    try {
-        localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
-    } catch {
-        // storage full or blocked: nothing else we can do in a demo
-    }
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
+/** Saves a new guide booking (status Pending) and returns it. */
 export function addBooking(data) {
     const booking = {
         id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        status: 'pending',
+        itemType: 'guide',
+        status: 'Pending',
         createdAt: new Date().toISOString(),
         ...data,
     };
-    saveBookings([booking, ...loadBookings()]);
+
+    try {
+        localStorage.setItem(BOOKINGS_KEY, JSON.stringify([booking, ...readBookings()]));
+    } catch {
+        // storage full or blocked: nothing else we can do in a demo
+    }
+
     return booking;
 }
 
-export function updateBookingStatus(id, status) {
-    saveBookings(
-        loadBookings().map((b) => (b.id === id ? { ...b, status } : b))
-    );
-}
-
-/** pending -> expired once the booking date is in the past. */
-export function getBookingStatus(booking) {
-    if (booking.status === 'pending' && booking.date < todayISO()) {
-        return 'expired';
-    }
-    return booking.status;
-}
-
-export function hasPendingBooking(guideId, date) {
-    return loadBookings().some(
+/** True if this tourist already has a pending request with this guide on this date. */
+export function hasPendingBooking(guideId, date, userId) {
+    return readBookings().some(
         (b) =>
-            b.guideId === guideId &&
-            b.date === date &&
-            getBookingStatus(b) === 'pending'
+            b.itemType === 'guide' &&
+            String(b.itemId) === String(guideId) &&
+            b.bookingDate === date &&
+            String(b.status).toLowerCase() === 'pending' &&
+            String(b.userId ?? '') === String(userId ?? '')
     );
 }
 
-/** Counts for the stat cards: total / pending / confirmed / rejected / expired. */
-export function bookingStats(list) {
-    const stats = { total: list.length, pending: 0, confirmed: 0, rejected: 0, expired: 0 };
-    list.forEach((b) => {
-        const status = getBookingStatus(b);
-        if (status in stats && status !== 'total') stats[status] += 1;
-    });
-    return stats;
+// ---------- Currency (EGP / USD) ----------
+// All prices in the data and in saved bookings are in EGP. USD is only a display
+// conversion. USD_RATE is a fixed demo rate (1 USD = USD_RATE EGP); update it when needed.
+export const CURRENCIES = ['EGP', 'USD'];
+export const USD_RATE = 50;
+
+const CURRENCY_KEY = 'wasla-currency';
+const CURRENCY_EVENT = 'wasla-currency-changed';
+
+export function loadCurrency() {
+    try {
+        const saved = localStorage.getItem(CURRENCY_KEY);
+        return CURRENCIES.includes(saved) ? saved : 'EGP';
+    } catch {
+        return 'EGP';
+    }
 }
 
-/**
- * Call `callback` whenever bookings change (same tab or another tab).
- * Returns an unsubscribe function, so it can be returned from useEffect.
- */
-export function subscribeToBookings(callback) {
-    window.addEventListener(CHANGE_EVENT, callback);
-    window.addEventListener('storage', callback);
-    return () => {
-        window.removeEventListener(CHANGE_EVENT, callback);
-        window.removeEventListener('storage', callback);
+export function saveCurrency(code) {
+    try {
+        localStorage.setItem(CURRENCY_KEY, code);
+    } catch {
+        // The choice still works until the page is reloaded.
+    }
+    window.dispatchEvent(new Event(CURRENCY_EVENT));
+}
+
+/** [currency, setCurrency]: every component using it updates together. */
+export function useCurrency() {
+    const [currency, setCurrency] = useState(loadCurrency);
+
+    useEffect(() => {
+        const sync = () => setCurrency(loadCurrency());
+        window.addEventListener(CURRENCY_EVENT, sync);
+        window.addEventListener('storage', sync);
+        return () => {
+            window.removeEventListener(CURRENCY_EVENT, sync);
+            window.removeEventListener('storage', sync);
+        };
+    }, []);
+
+    return [currency, saveCurrency];
+}
+
+function toDisplayNumber(egp, currency) {
+    const value = Number(egp) || 0;
+    if (currency !== 'USD') return value.toLocaleString('en-US');
+
+    const usd = value / USD_RATE;
+    return usd.toLocaleString('en-US', {
+        minimumFractionDigits: Number.isInteger(usd) ? 0 : 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+/** One string, e.g. "EGP 1,580" / "1,580 ج.م" / "$31.60" / "31.60 دولار". */
+export function formatMoney(egp, currency, isArabic) {
+    const number = toDisplayNumber(egp, currency);
+    if (currency === 'USD') return isArabic ? `${number} دولار` : `$${number}`;
+    return isArabic ? `${number} ج.م` : `EGP ${number}`;
+}
+
+/** Price per day split in two parts: { amount, unit }. tx = TEXT[language]. */
+export function priceLabel(egp, currency, tx, isArabic) {
+    const number = toDisplayNumber(egp, currency);
+
+    if (currency === 'USD') {
+        return {
+            amount: isArabic ? number : `$${number}`,
+            unit: isArabic ? 'دولار / اليوم' : tx.perDay,
+        };
+    }
+
+    return {
+        amount: isArabic ? number : `${tx.currency} ${number}`,
+        unit: tx.perDay,
     };
 }
