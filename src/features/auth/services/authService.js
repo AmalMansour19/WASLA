@@ -40,6 +40,11 @@ function getAllUsers() {
     }
 }
 
+// Get safe user data for the admin dashboard
+export function getAdminUsers() {
+    return getAllUsers().map(({ password, ...user }) => user);
+}
+
 // Save a user without exposing the password
 function sanitizeUser(user) {
     const { password, ...safeUser } = user;

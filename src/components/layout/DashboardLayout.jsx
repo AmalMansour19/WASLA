@@ -43,24 +43,15 @@ function DashboardLayout() {
 
     function handleLogout() {
         logout();
-        navigate('/');
+        setSidebarOpen(false);
+        navigate('/', { replace: true });
     }
 
     return (
         <div
             dir={isArabic ? 'rtl' : 'ltr'}
-            className="flex min-h-screen bg-[var(--wasla-background)] text-[var(--wasla-text)]"
+            className="flex h-[100dvh] w-full overflow-hidden bg-[var(--wasla-background)] text-[var(--wasla-text)]"
         >
-            {/* Mobile Overlay */}
-            {sidebarOpen && (
-                <button
-                    type="button"
-                    aria-label="Close sidebar"
-                    onClick={() => setSidebarOpen(false)}
-                    className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-                />
-            )}
-
             {/* Sidebar */}
             <DashboardSidebar
                 user={user}
@@ -71,18 +62,24 @@ function DashboardLayout() {
                 onLogout={handleLogout}
             />
 
-            {/* Main Content */}
-            <div className="flex min-w-0 flex-1 flex-col">
+            {/* Main Dashboard */}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+
+                {/* Header */}
                 <DashboardHeader
                     roleTitle={roleTitle}
+                    language={language}
                     theme={theme}
                     toggleTheme={toggleTheme}
                     toggleLanguage={toggleLanguage}
                     onOpenSidebar={() => setSidebarOpen(true)}
                 />
 
-                <main className="flex-1 p-4 sm:p-6 lg:p-8">
-                    <Outlet />
+                {/* Page Content */}
+                <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5 lg:p-7 xl:p-8">
+                    <div className="mx-auto w-full max-w-[1600px]">
+                        <Outlet />
+                    </div>
                 </main>
             </div>
         </div>

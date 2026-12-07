@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -49,8 +48,20 @@ const GOVERNORATE_TRANSLATIONS = {
 function TripCard({ trip, isArabic }) {
   const navigate = useNavigate();
 
+  const normalizedStatus = String(trip.status || "")
+    .trim()
+    .toLowerCase();
+
+  const isExpired = normalizedStatus === "expired";
+
+  const formatNumber = (value) => {
+    return new Intl.NumberFormat(
+      isArabic ? "ar-EG" : "en-US"
+    ).format(Number(value) || 0);
+  };
+
   const isGuideBooking =
-    String(trip.itemType || "").toLowerCase() === "guide";
+    String(trip.itemType || "").trim().toLowerCase() === "guide";
 
   const selectedItem = isGuideBooking
     ? guidesData.find(
@@ -84,24 +95,34 @@ function TripCard({ trip, isArabic }) {
 
   const image = trip.itemImage || selectedItem?.imageUrl;
 
-  // Trip Date
   const bookingDate = trip.bookingDate
-    ? new Date(
-        `${trip.bookingDate}T00:00:00`
-      ).toLocaleDateString(
-        isArabic ? "ar-EG" : "en-US",
-        {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }
-      )
+    ? (() => {
+        const date = new Date(
+          `${trip.bookingDate}T00:00:00`
+        );
+
+        return Number.isNaN(date.getTime())
+          ? isArabic
+            ? "غير محدد"
+            : "Not specified"
+          : date.toLocaleDateString(
+              isArabic ? "ar-EG" : "en-US",
+              {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              }
+            );
+      })()
     : isArabic
       ? "غير محدد"
       : "Not specified";
 
   const guestsCount =
-    trip.guestsCount ?? trip.numberOfGuests ?? trip.guests ?? 1;
+    trip.guestsCount ??
+    trip.numberOfGuests ??
+    trip.guests ??
+    1;
 
   const handleViewDetails = () => {
     if (!trip.itemId) return;
@@ -114,7 +135,11 @@ function TripCard({ trip, isArabic }) {
   };
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] shadow-sm transition hover:shadow-md">
+    <article
+      className={`overflow-hidden rounded-2xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] shadow-sm transition hover:shadow-md ${
+        isExpired ? "opacity-90" : ""
+      }`}
+    >
       <div className="flex flex-col sm:flex-row">
         {/* Image */}
         <div className="relative flex h-52 shrink-0 items-center justify-center overflow-hidden bg-[var(--wasla-surface-alt)] sm:h-auto sm:min-h-64 sm:w-52 lg:w-60">
@@ -158,7 +183,7 @@ function TripCard({ trip, isArabic }) {
               </div>
 
               <BookingStatus
-                status={trip.status}
+                status={normalizedStatus}
                 isArabic={isArabic}
               />
             </div>
@@ -196,7 +221,7 @@ function TripCard({ trip, isArabic }) {
                   </p>
 
                   <p className="mt-1 text-sm font-semibold text-[var(--wasla-text)]">
-                    {guestsCount}
+                    {formatNumber(guestsCount)}
                   </p>
                 </div>
               </div>
@@ -232,7 +257,8 @@ function TripCard({ trip, isArabic }) {
             <button
               type="button"
               onClick={handleViewDetails}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--wasla-accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+              disabled={!trip.itemId}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--wasla-accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isArabic ? "عرض التفاصيل" : "View Details"}
 

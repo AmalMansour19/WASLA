@@ -1,0 +1,110 @@
+/* Guides feature theme tokens.
+ * Scoped to .wg so it never touches the rest of the site, and it follows
+ * the site's existing light/dark switch (the dark class on <html>).
+ */
+
+/* WASLA colors: white + navy + orange (Light Mode) */
+.wg {
+  --wg-bg: #ffffff;
+  --wg-card: #ffffff;
+  --wg-ink: #1e2749;
+  --wg-muted: #6b7280;
+  --wg-line: #e5e7eb;
+  --wg-chip: #f3f4f6;
+  --wg-teal: #1f2a56;
+  --wg-teal-2: #2c3a75;
+  --wg-accent: #f26a2e;
+  --wg-accent-d: #d9561c;
+  --wg-gold: #d9a441;
+  --wg-shadow: 0 10px 25px -5px rgba(30, 39, 73, 0.08), 0 4px 10px -6px rgba(30, 39, 73, 0.05);
+
+  background-color: var(--wg-bg);
+  color: var(--wg-ink);
+}
+
+/* WASLA colors: navy + orange (Dark Mode) */
+.dark .wg {
+  --wg-bg: #0b1020;
+  --wg-card: #141b33;
+  --wg-ink: #f3f4f6;
+  --wg-muted: #9aa3b2;
+  --wg-line: #26304f;
+  --wg-chip: #1d2645;
+  --wg-teal: #141b3a;
+  --wg-teal-2: #1f2a56;
+  --wg-accent: #f26a2e;
+  --wg-accent-d: #ff7f45;
+  --wg-gold: #e0b45c;
+  --wg-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* Serif display headings (English). Arabic keeps the site's own font. */
+.wg-serif {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+[dir='rtl'] .wg-serif {
+  font-family: inherit;
+}
+
+/* Guide cards */
+.wg-card {
+  background: var(--wg-card);
+  color: var(--wg-ink);
+  border: 1px solid var(--wg-line);
+  box-shadow: var(--wg-shadow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.wg-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(242, 106, 46, 0.45);
+}
+
+/* Cards that hold controls (booking card, search bar) should not jump on hover */
+.wg-card.wg-static:hover {
+  transform: none;
+}
+
+/* Focus ring for keyboard accessibility */
+.wg-focus:focus-visible {
+  outline: 2px solid var(--wg-accent);
+  outline-offset: 2px;
+}
+
+/* Custom dropdown list: pop-in animation + slim scrollbar */
+.wg-pop {
+  animation: wg-pop 0.16s ease-out;
+  transform-origin: top;
+}
+
+@keyframes wg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wg-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-pop {
+    animation: none;
+  }
+}
+
+/* Native date picker popup follows light / dark mode */
+.wg input[type='date'] {
+  color-scheme: light;
+}
+
+.dark .wg input[type='date'] {
+  color-scheme: dark;
+}
