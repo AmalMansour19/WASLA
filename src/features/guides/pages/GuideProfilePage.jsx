@@ -5,12 +5,14 @@ import {
     MapPin, Minus, Plus, ShieldCheck, Star, Users, Zap,
 } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
+import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import GuideCard from '../components/GuideCard.jsx';
 import GuidePhoto from '../components/GuidePhoto.jsx';
 import {
     TEXT, guideCity, guideName, languageNames,
     loadFavorites, pick, saveFavorites,
     addBooking, hasPendingBooking,
+    CURRENCIES, useCurrency, priceLabel, formatMoney,
 } from '../guideUtils.js';
 import { getGuideById, getGuides } from '../services/guidesService.js';
 import '../guides.css';
@@ -40,7 +42,7 @@ const T = {
     days: 'Number of days',
     travelers: 'Travelers',
     total: 'Total',
-    currency: 'EGP',
+    currencyLabel: 'Currency',
     past: 'The date cannot be in the past.',
     duplicate: 'You already have a pending request with this guide on this date.',
     sentTitle: 'Request sent!',
@@ -58,7 +60,7 @@ const T = {
     days: 'عدد الأيام',
     travelers: 'عدد الأشخاص',
     total: 'الإجمالي',
-    currency: 'ج.م',
+    currencyLabel: 'العملة',
     past: 'لا يمكن اختيار تاريخ في الماضي.',
     duplicate: 'لديك طلب معلّق مع هذا المرشد في نفس التاريخ.',
     sentTitle: 'تم إرسال الطلب!',
@@ -120,6 +122,7 @@ function Stepper({ value, onChange, min, max, label }) {
 }
 
 function BookingCard({ guide, name, language }) {
+  const { user } = useAuth();
   const isArabic = language === 'ar';
   const tx = TEXT[language] || TEXT.en;
   const t = T[isArabic ? 'ar' : 'en'];
@@ -132,8 +135,9 @@ function BookingCard({ guide, name, language }) {
 
   const pricePerDay = Number(guide.pricePerDay) || 0;
   const total = pricePerDay * days;
-  const money = (n) =>
-    isArabic ? `${n.toLocaleString('en-US')} ${t.currency}` : `${t.currency} ${n.toLocaleString('en-US')}`;
+  const [currency, setCurrency] = useCurrency();
+  const money = (n) => formatMoney(n, currency, isArabic);
+  const { amount, unit } = priceLabel(guide.pricePerDay, currency, tx, isArabic);
 
   const errorMessage =
     error === 'date' ? tx.pickDate : error === 'past' ? t.past : error === 'duplicate' ? t.duplicate : '';
@@ -150,18 +154,21 @@ function BookingCard({ guide, name, language }) {
     event.preventDefault();
     if (!date) return setError('date');
     if (date < today()) return setError('past');
-    if (hasPendingBooking(guide.id, date)) return setError('duplicate');
+    if (hasPendingBooking(guide.id, date, user?.id)) return setError('duplicate');
 
     setError('');
     const booking = addBooking({
-      guideId: guide.id,
-      guideNameEn: guide.nameEn,
-      guideNameAr: guide.nameAr,
-      date,
+      itemId: guide.id,
+      itemName: guide.nameEn,
+      itemNameAr: guide.nameAr,
+      userId: user?.id ?? null,
+      touristName: user?.name || '',
+      touristCountry: user?.country || '',
+      bookingDate: date,
       days,
-      travelers,
+      guests: travelers,
       pricePerDay,
-      total,
+      totalPrice: total,
     });
     setBooked(booking);
   }
@@ -178,12 +185,33 @@ function BookingCard({ guide, name, language }) {
     <div className="wg-card wg-static overflow-hidden rounded-3xl">
       {/* Header: price + rating */}
       <div className="bg-gradient-to-br from-[var(--wg-teal)] to-[var(--wg-teal-2)] px-6 py-5 text-white">
-        <p className="text-xs font-medium uppercase tracking-wider text-white/70">
-          {tx.bookThisGuide}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-medium uppercase tracking-wider text-white/70">
+            {tx.bookThisGuide}
+          </p>
+          <div
+            role="group"
+            aria-label={t.currencyLabel}
+            className="inline-flex rounded-full bg-white/10 p-0.5"
+          >
+            {CURRENCIES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setCurrency(code)}
+                aria-pressed={currency === code}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                  currency === code ? 'bg-white text-[#1f2a56]' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="wg-serif mt-1 text-4xl font-bold">
-          {isArabic ? guide.pricePerDay : `${tx.currency} ${guide.pricePerDay}`}
-          <span className="text-base font-medium text-white/70"> {tx.perDay}</span>
+          {amount}
+          <span className="text-base font-medium text-white/70"> {unit}</span>
         </p>
         {guide.rating != null && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-white/80">
@@ -210,10 +238,10 @@ function BookingCard({ guide, name, language }) {
           <dl className="mt-5 space-y-2.5 rounded-2xl bg-[var(--wg-chip)] p-4 text-sm">
             {[
               [t.guide, name],
-              [t.date, formatDate(booked.date)],
+              [t.date, formatDate(booked.bookingDate)],
               [t.duration, t.day(booked.days)],
-              [t.travelers, booked.travelers],
-              [t.total, money(booked.total)],
+              [t.travelers, booked.guests],
+              [t.total, money(booked.totalPrice)],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3">
                 <dt className="text-[var(--wg-muted)]">{k}</dt>
@@ -329,31 +357,28 @@ function GuideProfilePage() {
     const [loading, setLoading] = useState(true);
     const [favorites, setFavorites] = useState(loadFavorites);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
+    useEffect(() => {
+        let active = true;
+        setLoading(true);
 
-    Promise.all([getGuideById(id), getGuides()])
-      .then(([found, list]) => {
-        if (!active) return;
-        setGuide(found);
-        setAllGuides(list);
-      })
-      .catch(() => {
-        if (active) setGuide(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        Promise.all([getGuideById(id), getGuides()])
+            .then(([found, list]) => {
+                if (!active) return;
+                setGuide(found);
+                setAllGuides(list);
+            })
+            .catch(() => active && setGuide(null))
+            .finally(() => active && setLoading(false));
 
-    return () => {
-      active = false;
-    };
-  }, [id]);
+        return () => {
+            active = false;
+        };
+    }, [id]);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [id]);
+    // Always open a guide profile from the top of the page
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [id]);
 
     const related = useMemo(
         () =>

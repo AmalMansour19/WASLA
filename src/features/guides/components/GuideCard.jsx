@@ -6,6 +6,8 @@ import {
   guideCity,
   guideName,
   languageNames,
+  priceLabel,
+  useCurrency,
 } from '../guideUtils.js';
 
 function GuideCard({ guide, language, isFavorite, onToggleFavorite }) {
@@ -16,6 +18,8 @@ function GuideCard({ guide, language, isFavorite, onToggleFavorite }) {
   const langs = languageNames(guide, language);
   const shownLangs = langs.slice(0, 3).join(' • ');
   const extra = langs.length - 3;
+  const [currency] = useCurrency();
+  const { amount, unit } = priceLabel(guide.pricePerDay, currency, tx, isArabic);
 
   const targetId = guide.id ?? guide.slug;
 
@@ -103,12 +107,12 @@ function GuideCard({ guide, language, isFavorite, onToggleFavorite }) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-[var(--wg-line)] pt-4">
-         <p className="text-base font-bold text-[var(--wg-ink)]">
-    {isArabic ? guide.pricePerDay : `${tx.currency} ${guide.pricePerDay}`}{' '}
-    <span className="text-xs font-normal text-[var(--wg-muted)]">
-        {tx.perDay}
-    </span>
-</p>
+          <p className="text-base font-bold text-[var(--wg-ink)]">
+            {amount}{' '}
+            <span className="text-xs font-normal text-[var(--wg-muted)]">
+              {unit}
+            </span>
+          </p>
           <Link
             to={`/guides/${targetId}`}
             className="wg-focus inline-flex items-center gap-1.5 rounded-full bg-[var(--wg-accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--wg-accent-d)]"

@@ -18,6 +18,8 @@ import {
   loadFavorites,
   pick,
   saveFavorites,
+  CURRENCIES,
+  useCurrency,
 } from '../guideUtils.js';
 
 import { getGuides } from '../services/guidesService.js';
@@ -194,10 +196,37 @@ function Select({ value, onChange, options, label, icon: Icon, className = '' })
   );
 }
 
+function CurrencyToggle({ value, onChange, label }) {
+    return (
+        <div
+            role="group"
+            aria-label={label}
+            className="inline-flex h-12 items-center rounded-full border border-[var(--wg-line)] bg-[var(--wg-card)] p-1"
+        >
+            {CURRENCIES.map((code) => (
+                <button
+                    key={code}
+                    type="button"
+                    onClick={() => onChange(code)}
+                    aria-pressed={value === code}
+                    className={`wg-focus h-full rounded-full px-4 text-sm font-semibold transition ${
+                        value === code
+                            ? 'bg-[var(--wg-accent)] text-white'
+                            : 'text-[var(--wg-muted)] hover:text-[var(--wg-ink)]'
+                    }`}
+                >
+                    {code}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 function GuidesPage() {
     const { language } = usePreferences();
     const isArabic = language === 'ar';
     const tx = TEXT[language];
+    const [currency, setCurrency] = useCurrency();
 
     const [guides, setGuides] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -392,6 +421,11 @@ function GuidesPage() {
                         <p className="text-sm text-[var(--wg-muted)]" aria-live="polite">
                             {tx.showing(shown.length, results.length)}
                         </p>
+                        <CurrencyToggle
+                            value={currency}
+                            onChange={setCurrency}
+                            label={isArabic ? 'العملة' : 'Currency'}
+                        />
                         <Select
                             value={sort}
                             onChange={setSort}
