@@ -268,47 +268,41 @@ export default function Navbar() {
 
             <header
                 dir={isArabic ? "rtl" : "ltr"}
-                className={`
-                    fixed inset-x-0 top-0
-                    z-[9999] w-full
-                    px-3 sm:px-5 lg:px-7
-                    transition-all duration-300
-                    ${scrolled ? "pt-2" : "pt-0"}
-                `}
+                className="
+        fixed inset-x-0 top-0
+        z-[9999] w-full
+    "
             >
-                <div className="relative mx-auto max-w-[1600px]">
-
-                    <nav
-                        className={`
-                            relative
-                            border border-[#D9A441]/20
-                            transition-all duration-300
-                            ${
-                                scrolled
-                                    ? `
-                                        rounded-[20px]
-                                        bg-[#102B40]/95
-                                        shadow-[0_12px_38px_rgba(5,20,35,0.38)]
-                                        backdrop-blur-2xl
-                                    `
-                                    : `
-                                        rounded-b-[20px]
-                                        rounded-t-none
-                                        border-t-0
-                                        bg-[#102B40]/35
-                                        shadow-[0_8px_25px_rgba(5,20,35,0.12)]
-                                        backdrop-blur-md
-                                    `
+                <div className="relative w-full"><nav  className={`
+        relative w-full
+        border-x-0 border-t-0
+        border-b border-[#D9A441]/20
+        transition-all duration-300
+        ${scrolled
+                                ? `
+                    rounded-b-[20px]
+                    bg-[#102B40]/95
+                    shadow-[0_12px_38px_rgba(5,20,35,0.38)]
+                    backdrop-blur-2xl
+                `
+                                : `
+                    rounded-b-[20px]
+                    rounded-t-none
+                    bg-[#102B40]/35
+                    shadow-[0_8px_25px_rgba(5,20,35,0.12)]
+                    backdrop-blur-md
+                `
                             }
-                        `}
+    `}
                     >
                         <div
                             className="
-                                flex min-h-[82px] items-center
-                                justify-between gap-3
-                                px-3 sm:px-5
-                                lg:min-h-[92px] lg:px-6
-                            "
+        mx-auto flex w-full max-w-[1600px]
+        min-h-[72px] items-center
+        justify-between gap-3
+        px-3 sm:px-5 lg:px-6
+        lg:min-h-[80px]
+    "
                         >
                             <WaslaLogo onClick={closeMenus} />
 

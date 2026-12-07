@@ -22,7 +22,10 @@ function MainLayout() {
 
             <Navbar />
 
-            <main className="flex-1">
+            {/* Space reserved for the fixed navbar */}
+            <div aria-hidden="true" className="h-[72px] shrink-0 lg:h-[80px]" />
+
+            <main className="min-w-0 flex-1">
                 <Outlet />
             </main>
 
