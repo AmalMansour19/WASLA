@@ -1124,7 +1124,7 @@ function TouristDashboardPage() {
 
             {/* Bookings List */}
 
-            <div className="space-y-3">
+             <div className="space-y-3">
               {loading ? (
                 <div className="py-10 text-center text-sm text-[var(--wasla-muted)]">
                   {t.loading}
@@ -1133,7 +1133,7 @@ function TouristDashboardPage() {
                 recentBookings.map((booking) => (
                   <div
                     key={booking.id}
-                    className="grid grid-cols-[minmax(0,1fr)_150px] items-center gap-4 rounded-xl border border-[var(--wasla-border)] p-4 transition duration-200 hover:border-[#F28A38]/40 hover:bg-[var(--wasla-background)]"
+                    className="grid grid-cols-[minmax(0,1fr)_180px] items-center gap-4 rounded-xl border border-[var(--wasla-border)] p-4 transition duration-200 hover:border-[#F28A38]/40 hover:bg-[var(--wasla-background)]"
                   >
                     {/* Booking Name */}
 
@@ -1156,16 +1156,18 @@ function TouristDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Price + Status */}
+                  {/* Price + Status */}
 
-                    <div className="flex min-w-0 items-end gap-2">
-                      <span className="whitespace-nowrap text-sm font-bold text-[var(--wasla-text)]">
-                        {formatNumber(booking.totalPrice, isArabic)}{" "}
-                        {t.currency}
-                      </span>
+<div className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3 pr-2">
+  <span className="w-full whitespace-nowrap text-left text-sm font-bold text-[var(--wasla-text)]">
+    {formatNumber(booking.totalPrice, isArabic)}{" "}
+    {t.currency}
+  </span>
 
-                      {getStatusBadge(booking.status)}
-                    </div>
+  <div className="flex justify-end">
+    {getStatusBadge(booking.status)}
+  </div>
+</div>
                   </div>
                 ))
               ) : (
