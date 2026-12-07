@@ -1,330 +1,331 @@
+
 import { memo, useCallback, useState } from "react";
-import { MapPin, Heart, ArrowUpRight, X, HeartOff } from "lucide-react";
+import {
+    MapPin,
+    Heart,
+    ArrowUpRight,
+    X,
+    HeartOff,
+    Sparkles,
+} from "lucide-react";
 
 import { getCategoryLabel } from "../../places/utils/categoryTranslations.js";
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
-/* ---------------------------------- */
-/* Constants                          */
-/* ---------------------------------- */
-
-const EASE = "[transition-timing-function:cubic-bezier(0.22,1,0.36,1)]";
-const SOFT_EASE = "[transition-timing-function:cubic-bezier(0.25,0.8,0.25,1)]";
-
 const TEXT = {
-  ar: {
-    removeTitle: "إزالة من المفضلة؟",
-    removeDescription: "هل أنتِ متأكدة إنك عايزة تشيلي المكان ده من المفضلة؟",
-    cancel: "إلغاء",
-    remove: "إزالة",
-    details: "عرض التفاصيل",
-    close: "إغلاق",
-  },
-  en: {
-    removeTitle: "Remove from Favorites?",
-    removeDescription:
-      "Are you sure you want to remove this place from your favorites?",
-    cancel: "Cancel",
-    remove: "Remove",
-    details: "View Details",
-    close: "Close",
-  },
+    ar: {
+        removeTitle: "إزالة من المفضلة؟",
+        removeDescription: "هل أنتِ متأكدة إنك عايزة تشيلي المكان ده من المفضلة؟",
+        cancel: "إلغاء",
+        remove: "إزالة المكان",
+        details: "اكتشفي المكان",
+        close: "إغلاق",
+        noImage: "لا توجد صورة",
+        country: "مصر",
+        saved: "من الأماكن المفضلة",
+    },
+    en: {
+        removeTitle: "Remove from favorites?",
+        removeDescription: "Are you sure you want to remove this place from your favorites?",
+        cancel: "Cancel",
+        remove: "Remove place",
+        details: "Explore destination",
+        close: "Close",
+        noImage: "No image available",
+        country: "Egypt",
+        saved: "YOUR FAVORITE",
+    },
 };
 
-/* ---------------------------------- */
-/* Theme helpers                      */
-/* ---------------------------------- */
-
-const pick = (isDark, dark, light) => (isDark ? dark : light);
-
-const getStyles = (isDark) => ({
-  card: {
-    background: pick(
-      isDark,
-      "linear-gradient(145deg, rgba(19,43,64,0.94), rgba(10,27,43,0.88))",
-      "color-mix(in srgb, var(--wasla-surface) 35%, transparent)"
-    ),
-    borderColor: pick(
-      isDark,
-      "rgba(148,180,204,0.17)",
-      "color-mix(in srgb, var(--wasla-border) 75%, transparent)"
-    ),
-    boxShadow: pick(isDark, "0 15px 40px rgba(0,0,0,0.28)", "var(--wasla-shadow)"),
-    color: pick(isDark, "#F1F5F9", "var(--wasla-text)"),
-  },
-  badge: {
-    backgroundColor: pick(isDark, "rgba(13,35,54,0.88)", "rgba(20,39,55,0.68)"),
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  title: { color: pick(isDark, "#F8FAFC", "var(--wasla-primary)") },
-  location: { color: pick(isDark, "#AFC2D2", "var(--wasla-text-secondary)") },
-  overlay: { backgroundColor: "rgba(3,12,22,0.78)" },
-  dialog: {
-    background: pick(
-      isDark,
-      "linear-gradient(145deg, #193750, #0B2032)",
-      "var(--wasla-surface)"
-    ),
-    borderColor: pick(isDark, "rgba(255,138,50,0.25)", "var(--wasla-border)"),
-    color: pick(isDark, "#F8FAFC", "var(--wasla-text)"),
-    boxShadow: "0 25px 70px rgba(0,0,0,0.45)",
-  },
-  closeButton: { color: pick(isDark, "#D5E2EC", "var(--wasla-muted)") },
-  dialogTitle: { color: pick(isDark, "#FFFFFF", "var(--wasla-primary)") },
-  dialogText: { color: pick(isDark, "#B5C7D6", "var(--wasla-text-secondary)") },
-  placeBox: {
-    backgroundColor: pick(
-      isDark,
-      "rgba(255,255,255,0.05)",
-      "var(--wasla-surface-alt)"
-    ),
-    borderColor: pick(isDark, "rgba(255,255,255,0.1)", "var(--wasla-border)"),
-    color: pick(isDark, "#F1F5F9", "var(--wasla-text)"),
-  },
-  cancelButton: {
-    backgroundColor: pick(
-      isDark,
-      "rgba(255,255,255,0.07)",
-      "var(--wasla-primary-soft)"
-    ),
-    borderColor: pick(isDark, "rgba(255,255,255,0.14)", "var(--wasla-border)"),
-    color: pick(isDark, "#E2E8F0", "var(--wasla-primary)"),
-  },
-});
-
-/* ---------------------------------- */
-/* Confirmation modal                 */
-/* ---------------------------------- */
-
 function ConfirmModal({
-  open,
-  placeId,
-  placeName,
-  isArabic,
-  isDark,
-  styles,
-  t,
-  onCancel,
-  onConfirm,
+    open,
+    placeId,
+    placeName,
+    isArabic,
+    isDark,
+    t,
+    onCancel,
+    onConfirm,
 }) {
-  return (
-    <div
-      dir={isArabic ? "rtl" : "ltr"}
-      aria-hidden={!open}
-      style={styles.overlay}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCancel();
-      }}
-      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-[opacity,visibility] duration-300 ${EASE} ${
-        open ? "visible opacity-100" : "invisible opacity-0"
-      }`}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`remove-favorite-title-${placeId}`}
-        style={styles.dialog}
-        className={`w-full max-w-[350px] transform-gpu rounded-3xl border p-5 shadow-2xl transition-[transform,opacity] duration-300 ${EASE} ${
-          open ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"
-        }`}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <span className="text-sm font-extrabold tracking-wider text-[#FF9A4D]">
-            WASLA
-          </span>
+    const surface = isDark ? "#142B3D" : "#FFFFFF";
+    const text = isDark ? "#F1F5F9" : "#183B56";
+    const muted = isDark ? "#A9BAC8" : "#718096";
+    const border = isDark ? "rgba(255,255,255,0.10)" : "#E8EDF2";
 
-          <button
-            type="button"
-            onClick={onCancel}
-            aria-label={t.close}
-            style={styles.closeButton}
-            className="flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-300 hover:bg-white/10"
-          >
-            <X size={17} />
-          </button>
+    return (
+        <div
+            dir={isArabic ? "rtl" : "ltr"}
+            aria-hidden={!open}
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) onCancel();
+            }}
+            className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#071727]/55 p-4 backdrop-blur-[3px] transition-all duration-200 ${
+                open
+                    ? "visible opacity-100"
+                    : "invisible pointer-events-none opacity-0"
+            }`}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`remove-favorite-title-${placeId}`}
+                style={{
+                    backgroundColor: surface,
+                    color: text,
+                    borderColor: border,
+                }}
+                className={`w-full max-w-[380px] overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
+                    open
+                        ? "translate-y-0 scale-100"
+                        : "translate-y-2 scale-[0.98]"
+                }`}
+            >
+                <div className="h-1 bg-gradient-to-r from-[#F28A38] to-[#FFB36B]" />
+
+                <div className="p-5 sm:p-6">
+                    <div className="mb-5 flex items-center justify-between">
+                        <span className="text-xs font-black tracking-[0.18em] text-[#F28A38]">
+                            WASLA
+                        </span>
+
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            aria-label={t.close}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                            style={{ color: muted }}
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+
+                    <div className="mb-4 flex justify-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F28A38]/10 text-[#F28A38]">
+                            <HeartOff size={23} strokeWidth={1.8} />
+                        </div>
+                    </div>
+
+                    <div className="mb-6 text-center">
+                        <h3
+                            id={`remove-favorite-title-${placeId}`}
+                            className="mb-2 text-lg font-bold"
+                        >
+                            {t.removeTitle}
+                        </h3>
+
+                        <p
+                            className="text-sm leading-6"
+                            style={{ color: muted }}
+                        >
+                            {t.removeDescription}
+                        </p>
+
+                        <div
+                            className="mt-4 rounded-xl border px-3 py-3 text-sm font-semibold"
+                            style={{
+                                backgroundColor: isDark ? "#102538" : "#F7F9FC",
+                                borderColor: border,
+                                color: text,
+                            }}
+                        >
+                            {placeName}
+                        </div>
+                    </div>
+
+                    <div className="flex gap-3">
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            className="flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                            style={{
+                                borderColor: border,
+                                color: text,
+                            }}
+                        >
+                            {t.cancel}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onConfirm}
+                            className="flex-1 rounded-xl bg-[#F28A38] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#E87528] active:scale-[0.98]"
+                        >
+                            {t.remove}
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <div className="mb-4 flex justify-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF8A32]/15 text-[#FF9A4D] shadow-[0_0_25px_rgba(255,138,50,0.12)]">
-            <HeartOff size={25} />
-          </div>
-        </div>
-
-        <div className="mb-5 text-center">
-          <h3
-            id={`remove-favorite-title-${placeId}`}
-            className="mb-2 text-base font-extrabold"
-            style={styles.dialogTitle}
-          >
-            {t.removeTitle}
-          </h3>
-
-          <p className="text-xs leading-6" style={styles.dialogText}>
-            {t.removeDescription}
-          </p>
-
-          <div
-            className="mt-3 rounded-xl border px-3 py-2.5 text-sm font-bold"
-            style={styles.placeBox}
-          >
-            {placeName}
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            style={styles.cancelButton}
-            className="flex-1 rounded-xl border px-3 py-2.5 text-sm font-bold transition-[filter] duration-300 hover:brightness-110"
-          >
-            {t.cancel}
-          </button>
-
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`flex-1 rounded-xl bg-[#F47C36] px-3 py-2.5 text-sm font-bold text-white transition-[background-color,box-shadow] duration-300 ${EASE} hover:bg-[#FF9955] hover:shadow-lg hover:shadow-orange-500/20`}
-          >
-            {t.remove}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+    );
 }
 
-/* ---------------------------------- */
-/* Card                               */
-/* ---------------------------------- */
-
 const FavoriteCard = memo(function FavoriteCard({
-  place,
-  onRemove,
-  onViewDetails,
+    place,
+    onRemove,
+    onViewDetails,
 }) {
-  const [showConfirm, setShowConfirm] = useState(false);
-  const { language, theme } = usePreferences();
+    const [showConfirm, setShowConfirm] = useState(false);
+    const { language, theme } = usePreferences();
 
-  const isArabic = language === "ar";
-  const isDark = theme === "dark";
-  const t = isArabic ? TEXT.ar : TEXT.en;
-  const styles = getStyles(isDark);
+    const isArabic = language === "ar";
+    const isDark = theme === "dark";
+    const t = isArabic ? TEXT.ar : TEXT.en;
 
-  const placeName = isArabic
-    ? place.nameAr || place.nameEn
-    : place.nameEn || place.nameAr;
+    const colors = {
+        card: isDark ? "#142B3D" : "#FFFFFF",
+        text: isDark ? "#F1F5F9" : "#183B56",
+        muted: isDark ? "#A9BAC8" : "#718096",
+        border: isDark
+            ? "rgba(255,255,255,0.10)"
+            : "#E8EDF3",
+        imageBackground: isDark ? "#0D2030" : "#EEF2F5",
+        button: isDark ? "#244D70" : "#183B56",
+    };
 
-  const governorate = isArabic
-    ? place.governorateAr || place.governorate
-    : place.governorate || place.governorateAr;
+    const placeName = isArabic
+        ? place.nameAr || place.nameEn
+        : place.nameEn || place.nameAr;
 
-  const categoryLabel = getCategoryLabel(place.category, language);
+    const governorate = isArabic
+        ? place.governorateAr || place.governorate
+        : place.governorate || place.governorateAr;
 
-  const openConfirm = useCallback(() => setShowConfirm(true), []);
-  const closeConfirm = useCallback(() => setShowConfirm(false), []);
+    const categoryLabel = getCategoryLabel(place.category, language);
 
-  const handleRemove = useCallback(() => {
-    onRemove(place.id);
-    setShowConfirm(false);
-  }, [onRemove, place.id]);
+    const openConfirm = useCallback(() => {
+        setShowConfirm(true);
+    }, []);
 
-  return (
-    <>
-      <div className="group relative min-w-0">
-        {/* Hover shadow: fades via opacity (cheap) instead of animating box-shadow */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 rounded-[26px] opacity-0 shadow-[0_18px_40px_rgba(0,0,0,0.25)] transition-[opacity,transform] duration-500 ${SOFT_EASE} group-hover:-translate-y-1 group-hover:opacity-100`}
-        />
+    const closeConfirm = useCallback(() => {
+        setShowConfirm(false);
+    }, []);
 
-        <article
-          dir={isArabic ? "rtl" : "ltr"}
-          style={styles.card}
-          className={`relative min-w-0 transform-gpu overflow-hidden rounded-[26px] border backdrop-blur-xl transition-[transform,border-color] duration-500 ${SOFT_EASE} group-hover:-translate-y-1 group-hover:border-[#FF8A32]/50`}
-        >
-          {/* Image */}
-          <div className="relative block h-56 overflow-hidden bg-[#10243A] sm:h-64">
-            <img
-              src={place.imageUrl}
-              alt={placeName || "Favorite place"}
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-              className="block h-full w-full object-cover object-center"
-              style={{ verticalAlign: "top" }}
+    const handleRemove = useCallback(() => {
+        onRemove(place.id);
+        setShowConfirm(false);
+    }, [onRemove, place.id]);
+
+    return (
+        <>
+            <article
+                dir={isArabic ? "rtl" : "ltr"}
+                style={{
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                    color: colors.text,
+                }}
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border shadow-[0_5px_20px_rgba(24,59,86,0.07)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F28A38]/50 hover:shadow-[0_16px_34px_rgba(24,59,86,0.13)]"
+            >
+                {/* Image */}
+                <div
+                    className="relative h-[220px] shrink-0 overflow-hidden sm:h-[240px]"
+                    style={{ backgroundColor: colors.imageBackground }}
+                >
+                    {place.imageUrl ? (
+                        <img
+                            src={place.imageUrl}
+                            alt={placeName || "Favorite place"}
+                            loading="lazy"
+                            decoding="async"
+                            draggable="false"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                        />
+                    ) : (
+                        <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                            {t.noImage}
+                        </div>
+                    )}
+
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#102B40]/35 via-transparent to-[#102B40]/10" />
+
+                    {/* Favorite label */}
+                    <div className="absolute start-4 top-4 flex items-center gap-1.5 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-[10px] font-extrabold tracking-wide text-[#183B56] shadow-sm backdrop-blur-md">
+                        <Sparkles size={12} className="text-[#F28A38]" />
+                        {t.saved}
+                    </div>
+
+                    {/* Remove button */}
+                    <button
+                        type="button"
+                        onClick={openConfirm}
+                        aria-label={t.removeTitle}
+                        title={t.removeTitle}
+                        className="absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-white/90 text-[#E87555] shadow-md backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-[#F28A38] hover:text-white active:scale-95"
+                    >
+                        <Heart size={18} fill="currentColor" strokeWidth={1.8} />
+                    </button>
+
+                    {/* Category */}
+                    <span className="absolute bottom-4 start-4 max-w-[78%] truncate rounded-lg bg-[#183B56]/90 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-md backdrop-blur-sm">
+                        {categoryLabel}
+                    </span>
+                </div>
+
+                {/* Content */}
+                <div className="flex flex-1 flex-col p-5 sm:p-5">
+                    <div className="mb-2 flex items-center gap-2">
+                        <span className="h-[3px] w-7 rounded-full bg-[#F28A38] transition-all duration-300 group-hover:w-12" />
+                        <span className="text-[10px] font-extrabold tracking-[0.13em] text-[#F28A38]">
+                            WASLA DISCOVERY
+                        </span>
+                    </div>
+
+                    <h3
+                        className="line-clamp-2 min-h-[52px] text-[18px] font-extrabold leading-7 tracking-[-0.3px]"
+                        style={{ color: colors.text }}
+                    >
+                        {placeName}
+                    </h3>
+
+                    <div
+                        className="mt-2 flex min-w-0 items-center gap-2 text-[13px] font-medium"
+                        style={{ color: colors.muted }}
+                    >
+                        <MapPin
+                            size={16}
+                            className="shrink-0 text-[#F28A38]"
+                            strokeWidth={2.2}
+                        />
+                        <span className="truncate">
+                            {governorate || (isArabic ? "مصر" : "Egypt")}
+                        </span>
+                    </div>
+
+                    <div
+                        className="mt-5 border-t pt-4"
+                        style={{ borderColor: colors.border }}
+                    >
+                        <button
+                            type="button"
+                            onClick={() => onViewDetails(place.id)}
+                            className="flex min-h-[46px] w-full items-center justify-between rounded-xl px-4 text-sm font-bold text-white transition-all duration-300 hover:bg-[#F28A38] active:scale-[0.98]"
+                            style={{ backgroundColor: colors.button }}
+                        >
+                            <span>{t.details}</span>
+
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-white/25">
+                                <ArrowUpRight
+                                    size={16}
+                                    className={isArabic ? "rotate-[-90deg]" : ""}
+                                />
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <ConfirmModal
+                open={showConfirm}
+                placeId={place.id}
+                placeName={placeName}
+                isArabic={isArabic}
+                isDark={isDark}
+                t={t}
+                onCancel={closeConfirm}
+                onConfirm={handleRemove}
             />
-
-            <div
-              className={`pointer-events-none absolute inset-0 ${
-                isDark
-                  ? "bg-gradient-to-t from-[#071727]/85 via-[#071727]/10 to-black/10"
-                  : "bg-gradient-to-t from-black/40 via-transparent to-black/10"
-              }`}
-            />
-
-            {/* Category */}
-            <span
-              style={styles.badge}
-              className="absolute start-4 top-4 max-w-[70%] truncate rounded-full border px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-xl"
-            >
-              {categoryLabel}
-            </span>
-
-            {/* Remove */}
-            <button
-              type="button"
-              onClick={openConfirm}
-              aria-label={t.removeTitle}
-              style={styles.badge}
-              className={`absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border text-white shadow-lg backdrop-blur-xl transition-[background-color,border-color,transform] duration-300 ${EASE} hover:border-[#F47C36] hover:bg-[#F47C36] active:scale-90`}
-            >
-              <Heart size={19} fill="currentColor" />
-            </button>
-          </div>
-
-          {/* Details */}
-          <div className="p-5 sm:p-6">
-            <h3
-              className="mb-3 line-clamp-2 text-xl font-extrabold leading-snug sm:text-2xl"
-              style={styles.title}
-            >
-              {placeName}
-            </h3>
-
-            <div
-              className="mb-5 flex min-w-0 items-center gap-2 text-sm font-medium"
-              style={styles.location}
-            >
-              <MapPin size={17} className="shrink-0" style={{ color: "#FF9A4D" }} />
-              <span className="truncate">{governorate}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onViewDetails(place.id)}
-              className={`flex w-full transform-gpu items-center justify-center gap-2 rounded-xl border border-[#FF8A32] bg-[#F47C36] px-4 py-3 text-sm font-bold text-white shadow-md shadow-[#F47C36]/20 transition-[transform,background-color,box-shadow] duration-300 ${EASE} hover:-translate-y-0.5 hover:bg-[#FF9955] hover:shadow-lg hover:shadow-[#F47C36]/30 active:scale-[0.98]`}
-            >
-              {t.details}
-              <ArrowUpRight size={17} className={isArabic ? "rotate-[-90deg]" : ""} />
-            </button>
-          </div>
-        </article>
-      </div>
-
-      <ConfirmModal
-        open={showConfirm}
-        placeId={place.id}
-        placeName={placeName}
-        isArabic={isArabic}
-        isDark={isDark}
-        styles={styles}
-        t={t}
-        onCancel={closeConfirm}
-        onConfirm={handleRemove}
-      />
-    </>
-  );
+        </>
+    );
 });
 
 export default FavoriteCard;

@@ -1,390 +1,291 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import {
-  Heart,
-  Compass,
-  MapPin,
-  CheckCircle2,
+    Heart,
+    Compass,
+    MapPin,
+    CheckCircle2,
+    Bookmark,
 } from "lucide-react";
 
 import placesData from "../../../data/places-with-images.json";
 import FavoriteCard from "../components/FavoriteCard.jsx";
 
 import {
-  getFavorites,
-  removeFavorite,
+    getFavorites,
+    removeFavorite,
 } from "../../places/services/favoritesService.js";
 
 import { useAuth } from "../../../app/contexts/AuthContext.jsx";
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
 export default function FavoritesPage() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { language, theme } = usePreferences();
+    const navigate = useNavigate();
 
-  const isArabic = language === "ar";
-  const isDark = theme === "dark";
+    const { user } = useAuth();
+    const { language, theme } = usePreferences();
 
-  const [favorites, setFavorites] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showToast, setShowToast] = useState(false);
+    const isArabic = language === "ar";
+    const isDark = theme === "dark";
 
-  const translations = {
-    eyebrow: isArabic ? "مجموعتي الخاصة" : "MY PERSONAL COLLECTION",
-    title: isArabic ? "أماكني المفضلة" : "My Favorites",
-    subtitle: isArabic
-      ? "كل الأماكن اللي حبيتها وحفظتها، جاهزة لاكتشافك القادم."
-      : "All the places you love and saved, ready for your next discovery.",
-    savedPlaces: isArabic ? "أماكن محفوظة" : "Saved Places",
-    emptyTitle: isArabic
-      ? "لسه مفيش أماكن في المفضلة"
-      : "No Favorites Yet",
-    emptyDescription: isArabic
-      ? "ابدئي اكتشاف الأماكن المميزة في مصر واحفظي الأماكن اللي حبيتيها هنا."
-      : "Start exploring amazing places in Egypt and save the ones you love here.",
-    exploreButton: isArabic ? "اكتشفي الأماكن" : "Explore Places",
-    success: isArabic
-      ? "تمت إزالة المكان من المفضلة بنجاح"
-      : "Place removed from favorites successfully",
-    loading: isArabic ? "جاري تحميل المفضلة..." : "Loading your favorites...",
-  };
+    const [favorites, setFavorites] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [showToast, setShowToast] = useState(false);
 
-  useEffect(() => {
-    if (!user?.id) {
-      setFavorites([]);
-      setIsLoading(false);
-      return;
-    }
+    const translations = {
+        eyebrow: isArabic ? "مساحتك الخاصة" : "YOUR COLLECTION",
+        title: isArabic ? "أماكني المفضلة" : "My Favorites",
+        subtitle: isArabic
+            ? "الأماكن اللي اخترتيها وحفظتيها لرحلتك القادمة."
+            : "The places you've saved for the journeys ahead.",
+        savedPlaces: isArabic ? "مكان محفوظ" : "Saved places",
+        emptyTitle: isArabic
+            ? "لسه مفيش أماكن محفوظة"
+            : "Your collection is waiting",
+        emptyDescription: isArabic
+            ? "ابدئي استكشاف الأماكن المميزة في مصر، واحفظي الأماكن اللي حبيتيها هنا."
+            : "Discover beautiful places across Egypt and save the ones you'd love to visit.",
+        exploreButton: isArabic ? "اكتشفي الأماكن" : "Explore places",
+        success: isArabic
+            ? "تمت إزالة المكان من المفضلة"
+            : "Place removed from favorites",
+        loading: isArabic
+            ? "جاري تحميل الأماكن..."
+            : "Loading your favorites...",
+    };
 
-    const favoriteIds = getFavorites(user.id);
-    setFavorites(Array.isArray(favoriteIds) ? favoriteIds : []);
-    setIsLoading(false);
-  }, [user?.id]);
+    const colors = {
+        page: isDark ? "#0B1D2B" : "#F7F9FC",
+        surface: isDark ? "#122A3D" : "#FFFFFF",
+        text: isDark ? "#F1F5F9" : "#183B56",
+        muted: isDark ? "#A9BAC8" : "#718096",
+        border: isDark
+            ? "rgba(255,255,255,0.09)"
+            : "#E8EDF2",
+        soft: isDark ? "#18354B" : "#F0F4F7",
+    };
 
-  const favoritePlaces = useMemo(() => {
-    const favoriteIds = new Set(favorites);
-    return placesData.filter((place) => favoriteIds.has(place.id));
-  }, [favorites]);
+    // Load favorites
+    useEffect(() => {
+        if (!user?.id) {
+            setFavorites([]);
+            setIsLoading(false);
+            return;
+        }
 
-  const handleRemoveFavorite = useCallback(
-    (placeId) => {
-      if (!user?.id) return;
+        const favoriteIds = getFavorites(user.id);
 
-      removeFavorite(user.id, placeId);
+        setFavorites(
+            Array.isArray(favoriteIds) ? favoriteIds : []
+        );
 
-      setFavorites((previous) =>
-        previous.filter((id) => id !== placeId)
-      );
+        setIsLoading(false);
+    }, [user?.id]);
 
-      setShowToast(true);
-    },
-    [user?.id]
-  );
+    // Get favorite places
+    const favoritePlaces = useMemo(() => {
+        const favoriteIds = new Set(favorites);
 
-  useEffect(() => {
-    if (!showToast) return;
+        return placesData.filter((place) =>
+            favoriteIds.has(place.id)
+        );
+    }, [favorites]);
 
-    const timeoutId = window.setTimeout(() => {
-      setShowToast(false);
-    }, 3000);
+    // Remove favorite
+    const handleRemoveFavorite = useCallback(
+        (placeId) => {
+            if (!user?.id) return;
 
-    return () => window.clearTimeout(timeoutId);
-  }, [showToast]);
+            removeFavorite(user.id, placeId);
 
-  const handleViewDetails = useCallback(
-    (placeId) => {
-      navigate(`/places/${placeId}`);
-    },
-    [navigate]
-  );
+            setFavorites((previous) =>
+                previous.filter((id) => id !== placeId)
+            );
 
-  const backgroundImage =
-    placesData.find((place) => place.imageUrl)?.imageUrl || "";
+            setShowToast(true);
+        },
+        [user?.id]
+    );
 
-  const pageBackground = isDark
-  ? "linear-gradient(135deg, rgba(5,18,31,0.94), rgba(10,31,49,0.91) 50%, rgba(5,18,31,0.96))"
-  : "color-mix(in srgb, var(--wasla-background) 60%, transparent)";
+    // Success message timer
+    useEffect(() => {
+        if (!showToast) return;
 
-  const panelStyle = {
-    background: isDark
-      ? "linear-gradient(145deg, rgba(21,48,70,0.88), rgba(10,29,46,0.91))"
-      : "color-mix(in srgb, var(--wasla-surface) 55%, transparent)",
-    borderColor: isDark
-      ? "rgba(148,180,204,0.18)"
-      : "var(--wasla-border)",
-    boxShadow: isDark
-      ? "0 18px 45px rgba(0,0,0,0.24)"
-      : "0 10px 30px rgba(0,0,0,0.08)",
-  };
+        const timeoutId = window.setTimeout(() => {
+            setShowToast(false);
+        }, 3000);
 
-  return (
-    <main
-      dir={isArabic ? "rtl" : "ltr"}
-      className="relative isolate -m-4 min-h-full overflow-hidden p-4 sm:-m-6 sm:p-6 lg:-m-8 lg:p-8"
-      style={{
-        color: isDark ? "#F1F5F9" : "var(--wasla-text)",
-        backgroundColor: isDark ? "#071727" : "var(--wasla-background)",
-      }}
-    >
-      <style>
-        {`
-          @keyframes favoritesBackgroundZoom {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.2); }
-            100% { transform: scale(1); }
-          }
+        return () => window.clearTimeout(timeoutId);
+    }, [showToast]);
 
-          .favorites-background-motion {
-            animation: favoritesBackgroundZoom 25s ease-in-out infinite;
-            transform-origin: center center;
-            will-change: transform;
-          }
+    // Navigate to place details
+    const handleViewDetails = useCallback(
+        (placeId) => {
+            navigate(`/places/${placeId}`);
+        },
+        [navigate]
+    );
 
-          @media (prefers-reduced-motion: reduce) {
-            .favorites-background-motion {
-              animation: none;
-              transform: scale(1);
-            }
-          }
-        `}
-      </style>
-
-      {/* Animated Background */}
-      <div
-        aria-hidden="true"
-        className="favorites-background-motion pointer-events-none absolute inset-0 -z-20 bg-cover bg-center"
-        style={{
-          backgroundImage: `url("${backgroundImage}")`,
-        }}
-      />
-
-      {/* Theme Overlay */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background: pageBackground,
-        }}
-      />
-
-      {/* Decorative Lights */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -start-24 top-20 -z-10 h-72 w-72 rounded-full blur-3xl"
-        style={{
-          backgroundColor: isDark
-            ? "rgba(255,138,50,0.10)"
-            : "rgba(244,124,54,0.12)",
-        }}
-      />
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -end-24 bottom-20 -z-10 h-80 w-80 rounded-full blur-3xl"
-        style={{
-          backgroundColor: isDark
-            ? "rgba(40,100,145,0.17)"
-            : "rgba(24,59,86,0.12)",
-        }}
-      />
-
-      <div className="relative mx-auto w-full max-w-[1600px]">
-        {/* Header */}
-        <section className="mb-8 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="min-w-0">
-            <div className="mb-3 flex items-center gap-3">
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border"
-                style={{
-                  backgroundColor: isDark
-                    ? "rgba(255,138,50,0.13)"
-                    : "rgba(244,124,54,0.14)",
-                  borderColor: "rgba(255,138,50,0.3)",
-                  color: "#FF9A4D",
-                  boxShadow: isDark
-                    ? "0 5px 20px rgba(255,138,50,0.08)"
-                    : "none",
-                }}
-              >
-                <Heart size={21} fill="currentColor" />
-              </span>
-
-              <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#FF9A4D]">
-                {translations.eyebrow}
-              </span>
-            </div>
-
-            <h1
-              className="mb-2 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl"
-              style={{
-                color: isDark ? "#F8FAFC" : "var(--wasla-primary)",
-              }}
-            >
-              {translations.title}
-            </h1>
-
-            <p
-              className="max-w-2xl text-sm leading-7 sm:text-base"
-              style={{
-                color: isDark ? "#B4C5D4" : "var(--wasla-text-secondary)",
-              }}
-            >
-              {translations.subtitle}
-            </p>
-          </div>
-
-          {/* Counter */}
-          <div
-            className="flex w-fit shrink-0 items-center gap-4 rounded-2xl border px-5 py-4 backdrop-blur-xl"
-            style={panelStyle}
-          >
-            <span
-              className="flex h-12 w-12 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: isDark
-                  ? "rgba(255,138,50,0.13)"
-                  : "var(--wasla-primary-soft)",
-                color: isDark ? "#FF9A4D" : "var(--wasla-primary)",
-              }}
-            >
-              <MapPin size={22} />
-            </span>
-
-            <div>
-              <p
-                className="text-2xl font-extrabold leading-tight"
-                style={{
-                  color: isDark ? "#FFFFFF" : "var(--wasla-primary)",
-                }}
-              >
-                {favoritePlaces.length}
-              </p>
-
-              <p
-                className="mt-1 text-xs font-semibold"
-                style={{
-                  color: isDark ? "#AFC2D2" : "var(--wasla-text-secondary)",
-                }}
-              >
-                {translations.savedPlaces}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <div
-          className="mb-8 h-px w-full"
-          style={{
-            background: isDark
-              ? "linear-gradient(to right, transparent, rgba(148,180,204,0.25), transparent)"
-              : "var(--wasla-border)",
-          }}
-        />
-
-        {/* Loading */}
-        {isLoading ? (
-          <div className="flex min-h-64 items-center justify-center">
-            <p
-              className="text-sm font-semibold"
-              style={{
-                color: isDark ? "#B4C5D4" : "var(--wasla-text-secondary)",
-              }}
-            >
-              {translations.loading}
-            </p>
-          </div>
-        ) : favoritePlaces.length === 0 ? (
-          /* Empty State */
-          <section
-            className="flex min-h-[380px] flex-col items-center justify-center rounded-3xl border px-6 py-12 text-center backdrop-blur-xl"
-            style={panelStyle}
-          >
-            <div
-              className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl"
-              style={{
-                backgroundColor: isDark
-                  ? "rgba(255,138,50,0.13)"
-                  : "var(--wasla-accent-soft)",
-                color: "#FF9A4D",
-                boxShadow: isDark
-                  ? "0 0 35px rgba(255,138,50,0.12)"
-                  : "none",
-              }}
-            >
-              <Heart size={36} />
-            </div>
-
-            <h2
-              className="mb-3 text-xl font-extrabold sm:text-2xl"
-              style={{
-                color: isDark ? "#F8FAFC" : "var(--wasla-primary)",
-              }}
-            >
-              {translations.emptyTitle}
-            </h2>
-
-            <p
-              className="mb-7 max-w-md text-sm leading-7"
-              style={{
-                color: isDark ? "#B4C5D4" : "var(--wasla-text-secondary)",
-              }}
-            >
-              {translations.emptyDescription}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => navigate("/places")}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#F47C36] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition-all duration-300 hover:-translate-y-1 hover:bg-[#FF9955] hover:shadow-orange-500/30 active:scale-[0.98]"
-            >
-              <Compass size={18} />
-              {translations.exploreButton}
-            </button>
-          </section>
-        ) : (
-          /* Favorites Grid */
-          <section className="w-full">
-            <div className="grid w-full grid-cols-1 items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-3 xl:gap-7">
-              {favoritePlaces.map((place) => (
-                <FavoriteCard
-                  key={place.id}
-                  place={place}
-                  onRemove={handleRemoveFavorite}
-                  onViewDetails={handleViewDetails}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
-
-      {/* Success Toast */}
-      {showToast && (
-        <div
-          className="fixed bottom-6 left-1/2 z-[110] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border px-5 py-4 shadow-xl backdrop-blur-xl"
-          dir={isArabic ? "rtl" : "ltr"}
-          role="status"
-          aria-live="polite"
-          style={{
-            background: isDark
-              ? "linear-gradient(145deg, #193750, #0B2032)"
-              : "var(--wasla-surface)",
-            borderColor: isDark
-              ? "rgba(148,180,204,0.2)"
-              : "var(--wasla-border)",
-            color: isDark ? "#F1F5F9" : "var(--wasla-text)",
-            boxShadow: "0 12px 40px rgba(0,0,0,0.25)",
-          }}
+    return (
+        <main
+            dir={isArabic ? "rtl" : "ltr"}
+            className="-m-3 min-h-full overflow-x-hidden p-4 sm:-m-5 sm:p-6 lg:-m-7 lg:p-8 xl:-m-8"
+            style={{
+                backgroundColor: colors.page,
+                color: colors.text,
+            }}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF8A32]/15 text-[#FF9A4D]">
-            <CheckCircle2 size={20} />
-          </span>
+            <div className="mx-auto w-full max-w-[1450px]">
 
-          <p className="text-sm font-semibold">{translations.success}</p>
-        </div>
-      )}
-    </main>
-  );
+                {/* Page Header */}
+                <section className="mb-8">
+                    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+
+                        {/* Title */}
+                        <div className="min-w-0">
+                            <div className="mb-3 flex items-center gap-2.5">
+                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F28A38]/10 text-[#F28A38]">
+                                    <Heart size={18} strokeWidth={2} />
+                                </span>
+
+                                <span className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#F28A38]">
+                                    {translations.eyebrow}
+                                </span>
+                            </div>
+
+                            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[34px]">
+                                {translations.title}
+                            </h1>
+
+                            <p
+                                className="mt-2 max-w-xl text-sm leading-7 sm:text-[15px]"
+                                style={{ color: colors.muted }}
+                            >
+                                {translations.subtitle}
+                            </p>
+                        </div>
+
+                        {/* Saved Places Counter */}
+                        <div
+                            className="flex w-fit shrink-0 items-center gap-3 rounded-xl border px-4 py-3"
+                            style={{
+                                backgroundColor: colors.surface,
+                                borderColor: colors.border,
+                            }}
+                        >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F28A38]/10 text-[#F28A38]">
+                                <Bookmark size={19} />
+                            </span>
+
+                            <div>
+                                <p className="text-xl font-extrabold leading-none">
+                                    {favoritePlaces.length}
+                                </p>
+
+                                <p
+                                    className="mt-1.5 text-xs font-medium"
+                                    style={{ color: colors.muted }}
+                                >
+                                    {translations.savedPlaces}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        className="mt-7 h-px w-full"
+                        style={{ backgroundColor: colors.border }}
+                    />
+                </section>
+
+                {/* Loading */}
+                {isLoading ? (
+                    <div className="flex min-h-[280px] items-center justify-center">
+                        <div className="flex items-center gap-3">
+                            <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#F28A38]/25 border-t-[#F28A38]" />
+
+                            <p
+                                className="text-sm font-medium"
+                                style={{ color: colors.muted }}
+                            >
+                                {translations.loading}
+                            </p>
+                        </div>
+                    </div>
+                ) : favoritePlaces.length === 0 ? (
+                    /* Empty State */
+                    <section
+                        className="flex min-h-[350px] flex-col items-center justify-center rounded-2xl border px-6 py-12 text-center"
+                        style={{
+                            backgroundColor: colors.surface,
+                            borderColor: colors.border,
+                        }}
+                    >
+                        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F28A38]/10 text-[#F28A38]">
+                            <Heart size={29} strokeWidth={1.7} />
+                        </div>
+
+                        <h2 className="text-xl font-bold sm:text-2xl">
+                            {translations.emptyTitle}
+                        </h2>
+
+                        <p
+                            className="mt-3 max-w-md text-sm leading-7"
+                            style={{ color: colors.muted }}
+                        >
+                            {translations.emptyDescription}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() => navigate("/places")}
+                            className="mt-7 flex items-center justify-center gap-2 rounded-xl bg-[#F28A38] px-5 py-3 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E87528] active:scale-[0.98]"
+                        >
+                            <Compass size={18} />
+                            {translations.exploreButton}
+                        </button>
+                    </section>
+                ) : (
+                    /* Favorites Grid */
+                    <section>
+                        <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 xl:gap-6">
+                            {favoritePlaces.map((place) => (
+                                <FavoriteCard
+                                    key={place.id}
+                                    place={place}
+                                    onRemove={handleRemoveFavorite}
+                                    onViewDetails={handleViewDetails}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                )}
+            </div>
+
+            {/* Success Toast */}
+            {showToast && (
+                <div
+                    dir={isArabic ? "rtl" : "ltr"}
+                    role="status"
+                    aria-live="polite"
+                    className="fixed bottom-5 left-1/2 z-[110] flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 shadow-xl"
+                    style={{
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        color: colors.text,
+                    }}
+                >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500">
+                        <CheckCircle2 size={19} />
+                    </span>
+
+                    <p className="text-sm font-semibold">
+                        {translations.success}
+                    </p>
+                </div>
+            )}
+        </main>
+    );
 }
