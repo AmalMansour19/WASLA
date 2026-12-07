@@ -16,55 +16,49 @@ import { useAuth } from "../../../app/contexts/AuthContext.jsx";
 import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
 /* ========================================
-   Constants
+   Constants & Helpers
 ======================================== */
 
-const HERO_WORDS = ["Adventure", "History", "Beauty", "Memories"];
+const ITEMS_PER_PAGE = 12;
 
-const PRICE_OPTIONS = [
-  { value: "all", label: "All Price Ranges" },
-  { value: "100", label: "EGP 100" },
-  { value: "150", label: "EGP 150" },
-  { value: "200", label: "EGP 200" },
-  { value: "250", label: "EGP 250" },
-  { value: "300", label: "EGP 300" },
-  { value: "400", label: "EGP 400" },
-  { value: "500", label: "EGP 500" },
-  { value: "650", label: "EGP 650" },
-  { value: "100-150", label: "EGP 100 – 150" },
-  { value: "150-200", label: "EGP 150 – 200" },
-  { value: "200-300", label: "EGP 200 – 300" },
-  { value: "300-400", label: "EGP 300 – 400" },
-  { value: "400-500", label: "EGP 400 – 500" },
-  { value: "500-650", label: "EGP 500 – 650" },
+const GOVERNORATE_NAMES = {
+  Alexandria: { ar: "الإسكندرية", en: "Alexandria" },
+  "الإسكندرية": { ar: "الإسكندرية", en: "Alexandria" },
+  Aswan: { ar: "أسوان", en: "Aswan" },
+  "أسوان": { ar: "أسوان", en: "Aswan" },
+  Cairo: { ar: "القاهرة", en: "Cairo" },
+  "القاهرة": { ar: "القاهرة", en: "Cairo" },
+  Giza: { ar: "الجيزة", en: "Giza" },
+  "الجيزة": { ar: "الجيزة", en: "Giza" },
+  Luxor: { ar: "الأقصر", en: "Luxor" },
+  "الأقصر": { ar: "الأقصر", en: "Luxor" },
+  "Red Sea": { ar: "البحر الأحمر", en: "Red Sea" },
+  "البحر الأحمر": { ar: "البحر الأحمر", en: "Red Sea" },
+  Beheira: { ar: "البحيرة", en: "Beheira" },
+  "البحيرة": { ar: "البحيرة", en: "Beheira" },
+};
+
+const PRICE_RANGES = [
+  { value: "all", min: 0, max: Infinity, labelEn: "All prices", labelAr: "كل الأسعار" },
+  { value: "100-200", min: 100, max: 200, labelEn: "EGP 100 – 200", labelAr: "100 – 200 جنيه" },
+  { value: "201-300", min: 201, max: 300, labelEn: "EGP 201 – 300", labelAr: "201 – 300 جنيه" },
+  { value: "301-500", min: 301, max: 500, labelEn: "EGP 301 – 500", labelAr: "301 – 500 جنيه" },
+  { value: "501-650", min: 501, max: 650, labelEn: "EGP 501 – 650", labelAr: "501 – 650 جنيه" },
 ];
 
 const RATING_OPTIONS = [
-  { value: "all", label: "All Ratings" },
-  { value: "3", label: "3.0+ Stars" },
-  { value: "3.5", label: "3.5+ Stars" },
-  { value: "4", label: "4.0+ Stars" },
-  { value: "4.1", label: "4.1+ Stars" },
-  { value: "4.2", label: "4.2+ Stars" },
-  { value: "4.3", label: "4.3+ Stars" },
-  { value: "4.4", label: "4.4+ Stars" },
-  { value: "4.5", label: "4.5+ Stars" },
-  { value: "4.6", label: "4.6+ Stars" },
-  { value: "4.7", label: "4.7+ Stars" },
-  { value: "4.8", label: "4.8+ Stars" },
-  { value: "4.9", label: "4.9+ Stars" },
-  { value: "5", label: "5.0 Stars" },
+  { value: "all", labelEn: "All ratings", labelAr: "كل التقييمات" },
+  { value: "4.5", labelEn: "4.5 and above", labelAr: "4.5 فأعلى" },
+  { value: "4", labelEn: "4.0 and above", labelAr: "4 فأعلى" },
+  { value: "3.5", labelEn: "3.5 and above", labelAr: "3.5 فأعلى" },
 ];
 
-const INPUT_CLASS =
-  "w-full rounded-xl border border-[#DFE6ED] bg-[#F9FBFD] px-4 py-3 text-sm text-[#183B56] outline-none transition-all duration-200 focus:border-[#F47C36] focus:bg-white focus:ring-4 focus:ring-[#F47C36]/10";
-
-const LABEL_CLASS =
-  "mb-2 flex items-center gap-2.5 text-sm font-bold text-[#183B56]";
-
-/* ========================================
-   Place Helpers
-======================================== */
+const SORT_OPTIONS = [
+  { value: "popular", labelEn: "Most Popular", labelAr: "الأكثر شهرة" },
+  { value: "rating", labelEn: "Top Rated", labelAr: "الأعلى تقييمًا" },
+  { value: "price-low", labelEn: "Price: Low to High", labelAr: "السعر: من الأقل للأعلى" },
+  { value: "price-high", labelEn: "Price: High to Low", labelAr: "السعر: من الأعلى للأقل" },
+];
 
 const getPlaceName = (place, language) =>
   language === "ar"
@@ -76,20 +70,54 @@ const getPlaceDescription = (place, language) =>
     ? place.descriptionAr || place.descriptionEn || ""
     : place.descriptionEn || place.descriptionAr || "";
 
+const normalizeGovernorate = (value = "") => {
+  const normalized = value.trim().toLowerCase();
+
+  const aliases = {
+    alexandria: "alexandria",
+    "الإسكندرية": "alexandria",
+    aswan: "aswan",
+    "أسوان": "aswan",
+    cairo: "cairo",
+    "القاهرة": "cairo",
+    giza: "giza",
+    "الجيزة": "giza",
+    luxor: "luxor",
+    "الأقصر": "luxor",
+    "red sea": "red sea",
+    "البحر الأحمر": "red sea",
+    beheira: "beheira",
+    "البحيرة": "beheira",
+  };
+
+  return aliases[normalized] || normalized;
+};
+
+const getGovernorateLabel = (value, language) => {
+  const names = GOVERNORATE_NAMES[value];
+
+  if (names) return names[language] || names.en;
+
+  const normalized = normalizeGovernorate(value);
+  const matchingNames = Object.values(GOVERNORATE_NAMES).find(
+    (item) => normalizeGovernorate(item.en) === normalized
+  );
+
+  return matchingNames?.[language] || value;
+};
+
+const getCategoryName = (category, language) =>
+  getCategoryLabel(category, language) || category?.replaceAll("_", " ") || "";
+
+const getPriceRange = (value) =>
+  PRICE_RANGES.find((range) => range.value === value) || PRICE_RANGES[0];
+
 /* ========================================
-   Icon Component
+   Icon
 ======================================== */
 
 const Icon = ({ name, className = "h-5 w-5" }) => {
   const icons = {
-    filter: (
-      <>
-        <path d="M4 6h16M7 12h10m-7 6h4" />
-        <circle cx="4" cy="6" r="1" />
-        <circle cx="17" cy="12" r="1" />
-        <circle cx="10" cy="18" r="1" />
-      </>
-    ),
     search: (
       <>
         <circle cx="11" cy="11" r="7" />
@@ -134,12 +162,6 @@ const Icon = ({ name, className = "h-5 w-5" }) => {
         <path d="m12 5 7 7-7 7" />
       </>
     ),
-    external: (
-      <>
-        <path d="M14 4h6v6m0-6-9 9" />
-        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-      </>
-    ),
     reset: (
       <>
         <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
@@ -147,6 +169,29 @@ const Icon = ({ name, className = "h-5 w-5" }) => {
       </>
     ),
     close: <path d="m18 6-12 12M6 6l12 12" />,
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </>
+    ),
+    list: (
+      <>
+        <path d="M9 6h12M9 12h12M9 18h12" />
+        <circle cx="4" cy="6" r="1" />
+        <circle cx="4" cy="12" r="1" />
+        <circle cx="4" cy="18" r="1" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    chevron: <path d="m6 9 6 6 6-6" />,
     check: <path d="m5 12 4 4L19 6" />,
   };
 
@@ -168,136 +213,57 @@ const Icon = ({ name, className = "h-5 w-5" }) => {
 };
 
 /* ========================================
-   Custom Select
+   Form Select
 ======================================== */
 
-const CustomSelect = ({ value, onChange, options, placeholder }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (!dropdownRef.current?.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  const selectedOption = options.find((option) => option.value === value);
-
-  return (
-    <div ref={dropdownRef} className="relative w-full">
-      <button
-        type="button"
-        onClick={() => setIsOpen((previous) => !previous)}
-        aria-expanded={isOpen}
-        aria-haspopup="listbox"
-        className={`flex w-full items-center justify-between rounded-xl border bg-white px-4 py-3.5 text-left text-sm outline-none transition-all duration-200 ${
-          isOpen
-            ? "border-[#F47C36] shadow-[0_0_0_4px_rgba(244,124,54,0.10)]"
-            : "border-[#DFE6ED] hover:border-[#AABBCB]"
+const SelectField = ({
+  value,
+  onChange,
+  options,
+  placeholder,
+  dark = false,
+}) => (
+  <div className="relative min-w-0">
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`w-full appearance-none rounded-xl border py-3 pl-3 pr-9 text-sm font-semibold outline-none transition focus:border-[#0B2545] focus:ring-2 focus:ring-[#0B2545]/10 ${dark
+          ? "border-white/20 bg-white/10 text-white"
+          : "border-[#EEE9E2] bg-white text-[#333]"
         }`}
-      >
-        <span
-          className={`truncate font-semibold ${
-            value === "all" ? "text-[#8795A3]" : "text-[#183B56]"
-          }`}
+    >
+      {placeholder && <option value="all">{placeholder}</option>}
+      {options.map((option) => (
+        <option
+          key={option.value}
+          value={option.value}
+          className="bg-white text-[#333]"
         >
-          {selectedOption?.label || placeholder}
-        </span>
+          {option.label}
+        </option>
+      ))}
+    </select>
 
-        <svg
-          className={`ml-3 h-4 w-4 shrink-0 text-[#F47C36] transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 top-full z-[60] mt-2 w-full overflow-hidden rounded-xl border border-[#E3EAF0] bg-white p-1.5 shadow-[0_12px_35px_rgba(16,43,64,0.16)]">
-          <div
-            role="listbox"
-            className="max-h-56 space-y-1 overflow-y-auto pr-1 [scrollbar-color:#F47C36_#F1F5F9] [scrollbar-width:thin]"
-          >
-            {options.map((option) => {
-              const isSelected = value === option.value;
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onChange(option.value);
-                    setIsOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-all duration-150 ${
-                    isSelected
-                      ? "bg-[#183B56] font-bold text-white shadow-sm"
-                      : "text-[#526579] hover:bg-[#FFF1E8] hover:text-[#D96322]"
-                  }`}
-                >
-                  <span className="capitalize">{option.label}</span>
-
-                  {isSelected && (
-                    <Icon
-                      name="check"
-                      className="h-4 w-4 shrink-0 text-[#FF9557]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+    <Icon
+      name="chevron"
+      className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 ${dark ? "text-white/70" : "text-[#888]"
+        }`}
+    />
+  </div>
+);
 
 /* ========================================
-   Filter Field
+   Filter Section
 ======================================== */
 
-const FilterField = ({ icon, label, children, iconColor }) => (
-  <div>
-    <label className={LABEL_CLASS}>
-      <span
-        className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-          iconColor || "bg-[#FFF1E8] text-[#F47C36]"
+const FilterSection = ({ title, children, dark = false }) => (
+  <div className="border-b border-[#EEE9E2] pb-5 last:border-0">
+    <h3
+      className={`mb-3 text-sm font-extrabold ${dark ? "text-white" : "text-[#1A1A1A]"
         }`}
-      >
-        <Icon
-          name={icon}
-          className={`h-4 w-4 ${icon === "star" ? "fill-current" : ""}`}
-        />
-      </span>
-      {label}
-    </label>
-
+    >
+      {title}
+    </h3>
     {children}
   </div>
 );
@@ -312,54 +278,73 @@ const DestinationCard = ({
   isFavorite,
   onFavorite,
   onViewDetails,
-  language = "en",
+  language,
+  view,
+  theme,
 }) => {
   const isArabic = language === "ar";
-  const imageSource = place.imageLicense || place.imageSource;
-
-  const labels = isArabic
-    ? {
-        destination: "وجهة سياحية",
-        entryPrice: "سعر الدخول",
-        reviews: "التقييمات",
-        review: "تقييم",
-        viewDetails: "عرض التفاصيل",
-        viewMap: "عرض الخريطة",
-        addFavorite: "إضافة للمفضلة",
-        removeFavorite: "إزالة من المفضلة",
-      }
-    : {
-        destination: "Destination",
-        entryPrice: "Entry Price",
-        reviews: "Reviews",
-        review: "reviews",
-        viewDetails: "View Details",
-        viewMap: "View Map",
-        addFavorite: "Add to favorites",
-        removeFavorite: "Remove from favorites",
-      };
+  const isDark = theme === "dark";
 
   const name = getPlaceName(place, language);
   const description = getPlaceDescription(place, language);
+  const governorate = getGovernorateLabel(place.governorate, language);
+  const category = getCategoryName(place.category, language);
+  const isTopRated = meta.rating >= 4.7;
+
+  const labels = isArabic
+    ? {
+      topRated: "الأعلى تقييمًا",
+      entryPrice: "يبدأ من",
+      reviews: "تقييم",
+      viewDetails: "عرض التفاصيل",
+      viewMap: "الخريطة",
+      addFavorite: "إضافة للمفضلة",
+      removeFavorite: "إزالة من المفضلة",
+    }
+    : {
+      topRated: "Top Rated",
+      entryPrice: "From",
+      reviews: "reviews",
+      viewDetails: "View Details",
+      viewMap: "Map",
+      addFavorite: "Add to favorites",
+      removeFavorite: "Remove from favorites",
+    };
 
   return (
     <article
       data-place-card
       dir={isArabic ? "rtl" : "ltr"}
-      className="group flex h-full translate-y-5 flex-col overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white opacity-0 shadow-[0_5px_20px_rgba(24,59,86,0.06)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#F5C3A4] hover:shadow-[0_14px_35px_rgba(24,59,86,0.13)]"
+      className={`group flex h-full overflow-hidden rounded-2xl border transition duration-300 hover:-translate-y-1 hover:shadow-xl ${isDark
+          ? "border-white/10 bg-[#172B40] hover:border-white/20"
+          : "border-[#EEE9E2] bg-white hover:border-[#D8DDE5]"
+        } ${view === "list"
+          ? "flex-col sm:flex-row"
+          : "flex-col"
+        }`}
     >
-      <div className="relative h-56 overflow-hidden bg-[#E8EDF2]">
+      <div
+        className={`relative shrink-0 overflow-hidden bg-[#E8EDF5] ${view === "list"
+            ? "h-52 sm:h-auto sm:w-64"
+            : "h-48 w-full"
+          }`}
+      >
         <img
           src={place.imageUrl}
           alt={name}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
+          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
           onError={(event) => {
             event.currentTarget.style.display = "none";
           }}
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#102B40]/65 via-transparent to-transparent" />
+        {isTopRated && (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#F5A623] px-3 py-1.5 text-[11px] font-extrabold text-[#30220A] shadow">
+            <Icon name="star" className="h-3.5 w-3.5 fill-current" />
+            {labels.topRated}
+          </span>
+        )}
 
         <button
           type="button"
@@ -367,11 +352,8 @@ const DestinationCard = ({
           aria-label={
             isFavorite ? labels.removeFavorite : labels.addFavorite
           }
-          className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-lg backdrop-blur-sm transition duration-300 hover:scale-110 ${
-            isFavorite
-              ? "text-[#F47C36]"
-              : "text-[#183B56] hover:text-[#F47C36]"
-          }`}
+          className={`absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md transition hover:scale-110 ${isFavorite ? "text-red-500" : "text-[#0B2545] hover:text-red-500"
+            }`}
         >
           <Icon
             name="heart"
@@ -379,66 +361,60 @@ const DestinationCard = ({
           />
         </button>
 
-        <span className="absolute left-4 top-4 rounded-full bg-[#F47C36] px-3 py-1.5 text-[11px] font-bold capitalize text-white shadow-md">
-          {getCategoryLabel(place.category, language) || labels.destination}
-        </span>
-
-        <div className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#102B40]/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-          <Icon name="location" className="h-3.5 w-3.5 text-[#FF9557]" />
-          {place.governorate}
-        </div>
-
-        <div className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#102B40]/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-          <Icon
-            name="star"
-            className="h-3.5 w-3.5 fill-[#FFB13B] text-[#FFB13B]"
-          />
+        <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-[#0B2545]/90 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+          <Icon name="star" className="h-3.5 w-3.5 fill-[#F5A623] text-[#F5A623]" />
           {meta.rating}
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <h2 className="mb-2 text-lg font-extrabold text-[#183B56] transition-colors group-hover:text-[#E66C2E]">
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-[#E8EDF5] px-2.5 py-1 text-[11px] font-bold text-[#0B2545]">
+            {category}
+          </span>
+
+          <span className={`inline-flex items-center gap-1 text-xs ${isDark ? "text-white/55" : "text-[#888]"
+            }`}>
+            <Icon name="location" className="h-3.5 w-3.5" />
+            {governorate}
+          </span>
+        </div>
+
+        <h2 className={`mb-2 text-lg font-extrabold ${isDark ? "text-white" : "text-[#1A1A1A]"
+          }`}>
           {name}
         </h2>
 
         {description && (
-          <p className="mb-4 line-clamp-2 min-h-10 text-sm leading-6 text-[#6F7E8D]">
+          <p className={`mb-4 line-clamp-2 text-sm leading-6 ${isDark ? "text-white/60" : "text-[#666]"
+            }`}>
             {description}
           </p>
         )}
 
-        <div className="mb-5 mt-auto flex items-center justify-between gap-2 border-t border-[#EDF0F3] pt-4">
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-[#EEE9E2] pt-4">
           <div>
-            <p className="mb-1 text-[11px] font-medium text-[#8996A4]">
+            <p className={`mb-1 text-[11px] ${isDark ? "text-white/45" : "text-[#888]"
+              }`}>
               {labels.entryPrice}
             </p>
-
-            <p className="inline-flex items-center gap-1 text-base font-extrabold text-[#E66C2E]">
-              <Icon name="price" className="h-4 w-4" />
+            <p className={`text-base font-extrabold ${isDark ? "text-[#F5A623]" : "text-[#0B2545]"
+              }`}>
               EGP {meta.price}
             </p>
           </div>
 
-          <div className="text-right">
-            <p className="mb-1 text-[11px] font-medium text-[#8996A4]">
-              {labels.reviews}
-            </p>
-
-            <p className="text-sm font-bold text-[#183B56]">
-              {meta.reviewsCount}{" "}
-              <span className="font-normal text-[#8996A4]">
-                {labels.review}
-              </span>
-            </p>
-          </div>
+          <p className={`text-xs ${isDark ? "text-white/50" : "text-[#888]"
+            }`}>
+            {meta.reviewsCount} {labels.reviews}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => onViewDetails(place.id)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F47C36] px-3 py-3 text-xs font-extrabold text-white transition duration-300 hover:bg-[#D96322] hover:shadow-lg hover:shadow-orange-500/20 sm:text-sm"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B2545] px-3 py-3 text-xs font-bold text-white transition hover:bg-[#13315C] sm:text-sm"
           >
             {labels.viewDetails}
             <Icon name="arrow" className="h-4 w-4" />
@@ -451,11 +427,13 @@ const DestinationCard = ({
             }
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD7E1] bg-white px-3 py-3 text-xs font-bold text-[#183B56] transition duration-300 hover:border-[#183B56] hover:bg-[#183B56] hover:text-white sm:text-sm"
+            className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-bold transition sm:text-sm ${isDark
+                ? "border-white/20 text-white hover:bg-white/10"
+                : "border-[#D9DEE6] text-[#0B2545] hover:bg-[#E8EDF5]"
+              }`}
           >
             <Icon name="map" className="h-4 w-4" />
             {labels.viewMap}
-            <Icon name="external" className="h-3.5 w-3.5" />
           </a>
         </div>
 
@@ -464,45 +442,54 @@ const DestinationCard = ({
             href={place.imagePageUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 text-center text-[10px] text-[#8A98A6] underline transition hover:text-[#E66C2E]"
+            className={`mt-3 text-center text-[10px] underline ${isDark ? "text-white/40" : "text-[#999]"
+              }`}
           >
-            {isArabic ? "مصدر الصورة" : "Image source"} · {imageSource}
+            {isArabic ? "مصدر الصورة" : "Image source"}
           </a>
         )}
       </div>
     </article>
-  ); 
+  );
 };
 
 /* ========================================
    Empty State
 ======================================== */
 
-const EmptyState = ({ onClear }) => (
-  <div className="rounded-2xl border border-dashed border-[#C9D5DF] bg-white px-6 py-20 text-center shadow-sm">
-    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF1E8] text-[#F47C36]">
-      <Icon name="search" className="h-8 w-8" />
+const EmptyState = ({ onClear, language, dark }) => {
+  const isArabic = language === "ar";
+
+  return (
+    <div className={`rounded-2xl border border-dashed px-6 py-16 text-center ${dark ? "border-white/20 bg-[#172B40]" : "border-[#D9DEE6] bg-white"
+      }`}>
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E8EDF5] text-[#0B2545]">
+        <Icon name="search" className="h-8 w-8" />
+      </div>
+
+      <h2 className={`mb-3 text-xl font-extrabold ${dark ? "text-white" : "text-[#1A1A1A]"
+        }`}>
+        {isArabic ? "مفيش أماكن مطابقة" : "No destinations found"}
+      </h2>
+
+      <p className={`mx-auto max-w-md text-sm leading-6 ${dark ? "text-white/55" : "text-[#777]"
+        }`}>
+        {isArabic
+          ? "جربي تغيّري البحث أو الفلاتر علشان تلاقي أماكن تانية."
+          : "Try changing your search or filters to discover other places."}
+      </p>
+
+      <button
+        type="button"
+        onClick={onClear}
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B2545] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#13315C]"
+      >
+        <Icon name="reset" className="h-4 w-4" />
+        {isArabic ? "إعادة ضبط الفلاتر" : "Reset Filters"}
+      </button>
     </div>
-
-    <h2 className="mb-3 text-xl font-extrabold text-[#183B56]">
-      No destinations found
-    </h2>
-
-    <p className="mx-auto max-w-md text-sm leading-6 text-[#7B8794]">
-      We couldn't find destinations matching your search. Try changing your
-      filters or search for another place.
-    </p>
-
-    <button
-      type="button"
-      onClick={onClear}
-      className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F47C36] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#D96322]"
-    >
-      <Icon name="reset" className="h-4 w-4" />
-      Clear All Filters
-    </button>
-  </div>
-);
+  );
+};
 
 /* ========================================
    Places Page
@@ -511,257 +498,73 @@ const EmptyState = ({ onClear }) => (
 const PlacesPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { language } = usePreferences();
-  const [searchParams] = useSearchParams();
+  const { language, theme } = usePreferences();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const selectedGovernorate = searchParams.get("governorate") || "";
+  const isArabic = language === "ar";
+  const isDark = theme === "dark";
 
-  /* ---------- Filters State ---------- */
+  const initialGovernorate = searchParams.get("governorate") || "all";
 
-  const [search, setSearch] = useState("");
-  const [governorate, setGovernorate] = useState("all");
-  const [category, setCategory] = useState("all");
-  const [maxPrice, setMaxPrice] = useState("all");
+  /* ---------- Filters ---------- */
+
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [governorate, setGovernorate] = useState(initialGovernorate);
+  const [category, setCategory] = useState(searchParams.get("category") || "all");
+  const [priceRange, setPriceRange] = useState("all");
   const [minRating, setMinRating] = useState("all");
+  const [sort, setSort] = useState("popular");
+  const [view, setView] = useState("grid");
+  const [page, setPage] = useState(1);
+
   const [showFilters, setShowFilters] = useState(false);
+  const [showAllGovernorates, setShowAllGovernorates] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const resultsRef = useRef(null);
+  const cardsContainerRef = useRef(null);
+  const firstRender = useRef(true);
+
+  /* ---------- Search Debounce ---------- */
 
   useEffect(() => {
-    if (selectedGovernorate) {
-      setGovernorate(selectedGovernorate);
-    }
-  }, [selectedGovernorate]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
 
-  /* ---------- Favorites State ---------- */
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  /* ---------- URL Sync ---------- */
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+
+    if (governorate !== "all") params.set("governorate", governorate);
+    if (category !== "all") params.set("category", category);
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+
+    setSearchParams(params, { replace: true });
+  }, [governorate, category, debouncedSearch, setSearchParams]);
+
+  /* ---------- Reset Pagination on Filter Change ---------- */
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, governorate, category, priceRange, minRating, sort]);
+
+  /* ---------- Favorites ---------- */
 
   const [favorites, setFavorites] = useState([]);
 
   useEffect(() => {
     if (isAuthenticated && user?.id) {
       setFavorites(getFavorites(user.id));
-      return;
+    } else {
+      setFavorites([]);
     }
-
-    setFavorites([]);
   }, [user?.id, isAuthenticated]);
-
-  /* ---------- Hero Typewriter ---------- */
-
-  const [typedWord, setTypedWord] = useState("");
-  const [wordIndex, setWordIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const currentWord = HERO_WORDS[wordIndex];
-    let delay = isDeleting ? 25 : 55;
-
-    if (!isDeleting && typedWord === currentWord) {
-      delay = 500;
-    } else if (isDeleting && typedWord === "") {
-      delay = 150;
-    }
-
-    const timer = setTimeout(() => {
-      if (!isDeleting) {
-        if (typedWord === currentWord) {
-          setIsDeleting(true);
-        } else {
-          setTypedWord(currentWord.slice(0, typedWord.length + 1));
-        }
-
-        return;
-      }
-
-      if (typedWord === "") {
-        setIsDeleting(false);
-        setWordIndex((previous) => (previous + 1) % HERO_WORDS.length);
-        return;
-      }
-
-      setTypedWord(currentWord.slice(0, typedWord.length - 1));
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [typedWord, isDeleting, wordIndex]);
-
-  /* ---------- Places Data ---------- */
-
-  const validPlaces = useMemo(
-    () =>
-      placesData.filter(
-        (place) =>
-          place.id &&
-          place.imageUrl &&
-          Number.isFinite(place.latitude) &&
-          Number.isFinite(place.longitude) &&
-          (place.nameAr || place.nameEn)
-      ),
-    []
-  );
-
-  const governorates = useMemo(
-    () =>
-      [
-        ...new Set(
-          validPlaces.map((place) => place.governorate).filter(Boolean)
-        ),
-      ].sort((a, b) => a.localeCompare(b, "ar")),
-    [validPlaces]
-  );
-
-  const categories = useMemo(
-    () =>
-      [
-        ...new Set(validPlaces.map((place) => place.category).filter(Boolean)),
-      ].sort(),
-    [validPlaces]
-  );
-
-  /* ---------- Filtering ---------- */
-
-  const filteredPlaces = useMemo(() => {
-    const searchText = search.trim().toLowerCase();
-
-    return validPlaces.filter((place) => {
-      const meta = getDestinationMeta(place.id);
-
-      const searchableFields = [
-        place.nameAr,
-        place.nameEn,
-        place.descriptionAr,
-        place.descriptionEn,
-      ];
-
-      const matchesSearch =
-        !searchText ||
-        searchableFields.some((value) =>
-          value?.toLowerCase().includes(searchText)
-        );
-
-      const matchesGovernorate =
-        governorate === "all" || place.governorate === governorate;
-
-      const matchesCategory =
-        category === "all" || place.category === category;
-
-      const matchesPrice = (() => {
-        if (maxPrice === "all") return true;
-
-        if (maxPrice.includes("-")) {
-          const [minimum, maximum] = maxPrice.split("-").map(Number);
-
-          return meta.price >= minimum && meta.price <= maximum;
-        }
-
-        return meta.price === Number(maxPrice);
-      })();
-
-      const matchesRating =
-        minRating === "all" || meta.rating >= Number(minRating);
-
-      return (
-        matchesSearch &&
-        matchesGovernorate &&
-        matchesCategory &&
-        matchesPrice &&
-        matchesRating
-      );
-    });
-  }, [
-    validPlaces,
-    search,
-    governorate,
-    category,
-    maxPrice,
-    minRating,
-  ]);
-
-  /* ---------- Results Scroll ---------- */
-
-  const cardsContainerRef = useRef(null);
-  const resultsRef = useRef(null);
-  const isFirstFilterRender = useRef(true);
-
-  useEffect(() => {
-    if (isFirstFilterRender.current) {
-      isFirstFilterRender.current = false;
-      return;
-    }
-
-    resultsRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }, [governorate, category, maxPrice, minRating]);
-
-  /* ---------- Card Scroll Animation ---------- */
-
-  useEffect(() => {
-    const cards =
-      cardsContainerRef.current?.querySelectorAll("[data-place-card]");
-
-    if (!cards?.length) return;
-
-    const timers = [];
-
-    cards.forEach((card) => {
-      card.classList.remove("opacity-100", "translate-y-0");
-      card.classList.add("opacity-0", "translate-y-5");
-    });
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleCards = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((first, second) => {
-            const position = first.target.compareDocumentPosition(
-              second.target
-            );
-
-            return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-          });
-
-        visibleCards.forEach((entry, index) => {
-          const timer = setTimeout(() => {
-            entry.target.classList.remove("opacity-0", "translate-y-5");
-            entry.target.classList.add("opacity-100", "translate-y-0");
-          }, index * 70);
-
-          timers.push(timer);
-          observer.unobserve(entry.target);
-        });
-      },
-      {
-        threshold: 0.1,
-        rootMargin: "0px 0px -10px 0px",
-      }
-    );
-
-    cards.forEach((card) => observer.observe(card));
-
-    return () => {
-      observer.disconnect();
-      timers.forEach(clearTimeout);
-    };
-  }, [filteredPlaces]);
-
-  /* ---------- Filter Actions ---------- */
-
-  const clearFilters = () => {
-    setSearch("");
-    setGovernorate("all");
-    setCategory("all");
-    setMaxPrice("all");
-    setMinRating("all");
-  };
-
-  const hasActiveFilters =
-    search.trim() !== "" ||
-    governorate !== "all" ||
-    category !== "all" ||
-    maxPrice !== "all" ||
-    minRating !== "all";
-
-  /* ---------- Favorite Actions ---------- */
 
   const handleFavorite = (placeId) => {
     if (!isAuthenticated || !user?.id) {
@@ -778,237 +581,975 @@ const PlacesPage = () => {
     setFavorites(updatedFavorites);
   };
 
+  /* ---------- Valid Places ---------- */
+
+  const validPlaces = useMemo(
+    () =>
+      placesData.filter(
+        (place) =>
+          place.id &&
+          place.imageUrl &&
+          Number.isFinite(place.latitude) &&
+          Number.isFinite(place.longitude) &&
+          (place.nameAr || place.nameEn)
+      ),
+    []
+  );
+
+  /* ---------- Governorates & Categories ---------- */
+
+  const governorates = useMemo(() => {
+    const unique = new Map();
+
+    validPlaces.forEach((place) => {
+      if (!place.governorate) return;
+
+      const key = normalizeGovernorate(place.governorate);
+
+      if (!unique.has(key)) {
+        unique.set(key, place.governorate);
+      }
+    });
+
+    return [...unique.values()].sort((a, b) =>
+      getGovernorateLabel(a, language).localeCompare(
+        getGovernorateLabel(b, language),
+        isArabic ? "ar" : "en"
+      )
+    );
+  }, [validPlaces, language, isArabic]);
+
+  const categories = useMemo(
+    () =>
+      [...new Set(validPlaces.map((place) => place.category).filter(Boolean))]
+        .sort((a, b) =>
+          getCategoryName(a, language).localeCompare(
+            getCategoryName(b, language)
+          )
+        ),
+    [validPlaces, language]
+  );
+
+  /* ---------- Base Filtering ---------- */
+
+  const baseFilteredPlaces = useMemo(() => {
+    const searchText = debouncedSearch.trim().toLowerCase();
+
+    return validPlaces.filter((place) => {
+      const meta = getDestinationMeta(place.id);
+
+      const searchableFields = [
+        place.nameAr,
+        place.nameEn,
+        place.descriptionAr,
+        place.descriptionEn,
+        place.city,
+        place.district,
+      ];
+
+      const matchesSearch =
+        !searchText ||
+        searchableFields.some((value) =>
+          value?.toLowerCase().includes(searchText)
+        );
+
+      const matchesCategory =
+        category === "all" || place.category === category;
+
+      const matchesPrice = (() => {
+        if (priceRange === "all") return true;
+
+        const selectedRange = getPriceRange(priceRange);
+
+        return (
+          meta.price >= selectedRange.min &&
+          meta.price <= selectedRange.max
+        );
+      })();
+
+      const matchesRating =
+        minRating === "all" || meta.rating >= Number(minRating);
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesPrice &&
+        matchesRating
+      );
+    });
+  }, [validPlaces, debouncedSearch, category, priceRange, minRating]);
+
+  /* ---------- Governorate Counts ---------- */
+
+  const governorateCounts = useMemo(() => {
+    const counts = {};
+
+    baseFilteredPlaces.forEach((place) => {
+      const key = normalizeGovernorate(place.governorate);
+      counts[key] = (counts[key] || 0) + 1;
+    });
+
+    return counts;
+  }, [baseFilteredPlaces]);
+
+  /* ---------- Category Counts ---------- */
+
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+
+    validPlaces.forEach((place) => {
+      const matchesSearch =
+        !debouncedSearch.trim() ||
+        [
+          place.nameAr,
+          place.nameEn,
+          place.descriptionAr,
+          place.descriptionEn,
+          place.city,
+          place.district,
+        ].some((value) =>
+          value?.toLowerCase().includes(debouncedSearch.trim().toLowerCase())
+        );
+
+      const matchesGovernorate =
+        governorate === "all" ||
+        normalizeGovernorate(place.governorate) ===
+        normalizeGovernorate(governorate);
+
+      const matchesPrice = (() => {
+        if (priceRange === "all") return true;
+        const selectedRange = getPriceRange(priceRange);
+        const price = getDestinationMeta(place.id).price;
+
+        return price >= selectedRange.min && price <= selectedRange.max;
+      })();
+
+      const matchesRating =
+        minRating === "all" ||
+        getDestinationMeta(place.id).rating >= Number(minRating);
+
+      if (
+        matchesSearch &&
+        matchesGovernorate &&
+        matchesPrice &&
+        matchesRating
+      ) {
+        counts[place.category] = (counts[place.category] || 0) + 1;
+      }
+    });
+
+    return counts;
+  }, [
+    validPlaces,
+    debouncedSearch,
+    governorate,
+    priceRange,
+    minRating,
+  ]);
+
+  /* ---------- Final Filtering & Sorting ---------- */
+
+  const filteredPlaces = useMemo(() => {
+    const result = baseFilteredPlaces.filter((place) => {
+      return (
+        governorate === "all" ||
+        normalizeGovernorate(place.governorate) ===
+        normalizeGovernorate(governorate)
+      );
+    });
+
+    return [...result].sort((a, b) => {
+      const metaA = getDestinationMeta(a.id);
+      const metaB = getDestinationMeta(b.id);
+
+      switch (sort) {
+        case "rating":
+          return metaB.rating - metaA.rating;
+
+        case "price-low":
+          return metaA.price - metaB.price;
+
+        case "price-high":
+          return metaB.price - metaA.price;
+
+        case "popular":
+        default:
+          return metaB.reviewsCount - metaA.reviewsCount;
+      }
+    });
+  }, [baseFilteredPlaces, governorate, sort]);
+
+  /* ---------- Pagination ---------- */
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPlaces.length / ITEMS_PER_PAGE)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const paginatedPlaces = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+
+    return filteredPlaces.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredPlaces, currentPage]);
+
+  const firstResult =
+    filteredPlaces.length === 0
+      ? 0
+      : (currentPage - 1) * ITEMS_PER_PAGE + 1;
+
+  const lastResult = Math.min(
+    currentPage * ITEMS_PER_PAGE,
+    filteredPlaces.length
+  );
+
+  /* ---------- Scroll to Results ---------- */
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+
+    resultsRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [governorate, category, priceRange, minRating, sort, currentPage]);
+
+  /* ---------- Card Animation ---------- */
+
+  useEffect(() => {
+    const cards =
+      cardsContainerRef.current?.querySelectorAll("[data-place-card]");
+
+    if (!cards?.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove("opacity-0", "translate-y-4");
+            entry.target.classList.add("opacity-100", "translate-y-0");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05 }
+    );
+
+    cards.forEach((card) => {
+      card.classList.add("opacity-0", "translate-y-4");
+      observer.observe(card);
+    });
+
+    return () => observer.disconnect();
+  }, [paginatedPlaces, view]);
+
+  /* ---------- Filter Actions ---------- */
+
+  const clearFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setGovernorate("all");
+    setCategory("all");
+    setPriceRange("all");
+    setMinRating("all");
+    setSort("popular");
+    setPage(1);
+  };
+
+  const hasActiveFilters =
+    search.trim() !== "" ||
+    governorate !== "all" ||
+    category !== "all" ||
+    priceRange !== "all" ||
+    minRating !== "all";
+
+  const visibleGovernorates = showAllGovernorates
+    ? governorates
+    : governorates.slice(0, 4);
+
+  const visibleCategories = showAllCategories
+    ? categories
+    : categories.slice(0, 5);
+
+  /* ---------- Labels ---------- */
+
+  const labels = isArabic
+    ? {
+      heroTitle: "اكتشف أماكن مصر",
+      heroSubtitle: "اكتشف جمال مصر من معالمها التاريخية إلى أجمل وجهاتها",
+      search: "ابحث عن مكان...",
+      governorate: "المحافظة",
+      category: "التصنيف",
+      budget: "الميزانية",
+      searchButton: "بحث",
+      filters: "تصفية النتائج",
+      allGovernorates: "كل المحافظات",
+      allCategories: "كل التصنيفات",
+      price: "السعر",
+      rating: "التقييم",
+      reset: "إعادة ضبط الفلاتر",
+      showMore: "عرض المزيد",
+      showLess: "عرض أقل",
+      showing: "عرض",
+      of: "من",
+      places: "مكان",
+      sort: "ترتيب حسب",
+      grid: "شبكة",
+      list: "قائمة",
+      noResults: "لا توجد نتائج",
+      tripTitle: "رحلتك القادمة تبدأ من هنا",
+      tripSubtitle: "خطط لرحلتك القادمة واكتشف أماكن جديدة في مصر.",
+      plan: "ابدأ التخطيط",
+      results: "النتائج",
+    }
+    : {
+      heroTitle: "Explore Places",
+      heroSubtitle: "Discover the beauty of Egypt, from ancient landmarks to hidden gems.",
+      search: "Search for a place...",
+      governorate: "Governorate",
+      category: "Category",
+      budget: "Budget",
+      searchButton: "Search",
+      filters: "Filter Results",
+      allGovernorates: "All Governorates",
+      allCategories: "All Categories",
+      price: "Price Range",
+      rating: "Rating",
+      reset: "Reset Filters",
+      showMore: "Show More",
+      showLess: "Show Less",
+      showing: "Showing",
+      of: "of",
+      places: "places",
+      sort: "Sort by",
+      grid: "Grid",
+      list: "List",
+      noResults: "No results",
+      tripTitle: "Your Next Journey Starts Here",
+      tripSubtitle: "Start planning your next trip and discover more of Egypt.",
+      plan: "Start Planning",
+      results: "Results",
+    };
+
+  /* ---------- Hero Image ---------- */
+
+  const heroImage =
+    placesData.find(
+      (place) =>
+        place.nameEn?.toLowerCase().includes("pyramid") ||
+        place.nameAr?.includes("الأهرامات")
+    )?.imageUrl || placesData[0]?.imageUrl;
+
   /* ========================================
      Render
   ======================================== */
 
   return (
-    <main className="min-h-screen bg-[#F7F8FA] pb-16 text-[#183B56]">
-      {/* Hero Section */}
+    <main
+      dir={isArabic ? "rtl" : "ltr"}
+      className={`min-h-screen pb-16 ${isDark ? "bg-[#101D2B] text-white" : "bg-[#FAF8F5] text-[#1A1A1A]"
+        }`}
+    >
+      {/* Hero */}
 
       <section
-        className="relative isolate overflow-hidden bg-[#102B40]"
+        className="relative isolate flex min-h-[260px] items-center bg-[#0B2545] bg-cover bg-center sm:min-h-[290px]"
         style={{
           backgroundImage: `
-            linear-gradient(90deg, rgba(9,28,43,0.94) 0%, rgba(9,28,43,0.76) 48%, rgba(9,28,43,0.22) 100%),
-            url('${placesData[0]?.imageUrl || ""}')
+            linear-gradient(90deg, rgba(11,37,69,0.92) 0%, rgba(11,37,69,0.72) 55%, rgba(11,37,69,0.35) 100%),
+            url('${heroImage || ""}')
           `,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
         }}
       >
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F47C36]/15 blur-[100px]" />
-        <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-[#244D70]/40 blur-[100px]" />
-
-        <div className="relative mx-auto flex min-h-[490px] max-w-[1500px] items-center px-6 py-24 sm:px-10 lg:px-16">
-          <div className="max-w-3xl">
-            <h1 className="mb-6 text-5xl font-extrabold leading-[1.15] tracking-tight text-white sm:text-6xl lg:text-7xl">
-              Every Journey
-              <span className="mt-3 flex min-h-[1.2em] items-center gap-3 text-[#FF9557]">
-                Starts with{" "}
-                <span className="relative inline-block">
-                  {typedWord}
-                  <span className="ml-1 inline-block h-[0.85em] w-[3px] translate-y-1 animate-pulse bg-[#FF9557]" />
-                </span>
-              </span>
-            </h1>
-
-            <p className="mb-10 max-w-xl text-base leading-8 text-white/75 sm:text-lg">
-              From ancient wonders to hidden gems, discover Egypt through
-              experiences worth remembering.
+        <div className="mx-auto w-full max-w-[1500px] px-5 py-14 sm:px-8 lg:px-12">
+          <div className="max-w-2xl">
+            <p className="mb-3 text-sm font-bold tracking-[0.18em] text-[#F5A623]">
+              WASLA · EGYPT
             </p>
 
-            <a
-              href="#destinations"
-              className="group inline-flex items-center gap-4 rounded-full bg-[#F47C36] px-7 py-4 text-sm font-bold text-white shadow-[0_10px_30px_rgba(244,124,54,0.25)] transition-all duration-300 hover:-translate-y-1 hover:bg-[#D96322] hover:shadow-[0_15px_35px_rgba(244,124,54,0.35)]"
-            >
-              Explore Destinations
-              <span className="transition-transform duration-300 group-hover:translate-x-1">
-                <Icon name="arrow" className="h-5 w-5" />
-              </span>
-            </a>
+            <h1 className="mb-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+              {labels.heroTitle}
+            </h1>
+
+            <p className="max-w-xl text-sm leading-7 text-white/80 sm:text-base">
+              {labels.heroSubtitle}
+            </p>
           </div>
         </div>
-
-        <div className="absolute bottom-0 left-0 h-[3px] w-full bg-gradient-to-r from-[#F47C36] via-[#FF9557] to-transparent" />
       </section>
+
+      {/* Top Search Bar */}
+
+      <div className="relative z-20 mx-auto -mt-7 max-w-[1400px] px-4 sm:px-8">
+        <div className={`grid gap-3 rounded-2xl p-4 shadow-xl sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_1fr_auto] lg:items-center ${isDark ? "bg-[#172B40]" : "bg-white"
+          }`}>
+          <div className="relative">
+            <Icon
+              name="search"
+              className={`absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 ${isDark ? "text-white/50" : "text-[#999]"
+                }`}
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={labels.search}
+              className={`w-full rounded-xl border py-3 pl-10 pr-3 text-sm outline-none transition focus:border-[#0B2545] focus:ring-2 focus:ring-[#0B2545]/10 ${isDark
+                  ? "border-white/10 bg-[#101D2B] text-white placeholder:text-white/40"
+                  : "border-[#EEE9E2] bg-[#FAF8F5] text-[#333]"
+                }`}
+            />
+          </div>
+
+          <SelectField
+            value={governorate}
+            onChange={setGovernorate}
+            placeholder={labels.allGovernorates}
+            options={governorates.map((item) => ({
+              value: item,
+              label: getGovernorateLabel(item, language),
+            }))}
+          />
+
+          <SelectField
+            value={category}
+            onChange={setCategory}
+            placeholder={labels.allCategories}
+            options={categories.map((item) => ({
+              value: item,
+              label: getCategoryName(item, language),
+            }))}
+          />
+
+          <SelectField
+            value={priceRange}
+            onChange={setPriceRange}
+            placeholder={labels.price}
+            options={PRICE_RANGES.slice(1).map((item) => ({
+              value: item.value,
+              label: isArabic ? item.labelAr : item.labelEn,
+            }))}
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              setPage(1);
+              resultsRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B2545] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#13315C]"
+          >
+            <Icon name="search" className="h-4 w-4" />
+            {labels.searchButton}
+          </button>
+        </div>
+      </div>
 
       {/* Main Content */}
 
-      <div
-        id="destinations"
-        className="mx-auto max-w-[1500px] px-4 pt-9 sm:px-6 lg:px-10"
-      >
-        {/* Mobile Filters Toggle */}
+      <div className="mx-auto mt-9 max-w-[1500px] px-4 sm:px-8 lg:px-10">
+        {/* Mobile Filter Button */}
 
         <button
           type="button"
-          onClick={() => setShowFilters((previous) => !previous)}
-          aria-expanded={showFilters}
-          className="mb-5 flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#102B40] to-[#244D70] px-5 py-4 font-bold text-white shadow-md transition hover:shadow-lg lg:hidden"
+          onClick={() => setShowFilters(true)}
+          className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D9DEE6] bg-white px-4 py-3 text-sm font-bold text-[#0B2545] shadow-sm lg:hidden"
         >
-          <span className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-[#FF9557]">
-              <Icon name="filter" className="h-5 w-5" />
-            </span>
-            Filters & Search
-          </span>
-
-          <Icon
-            name={showFilters ? "close" : "filter"}
-            className="h-5 w-5 text-[#FF9557]"
-          />
+          <Icon name="category" className="h-4 w-4" />
+          {labels.filters}
         </button>
 
-        <div className="grid items-start gap-7 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)]">
-          {/* Filters Sidebar */}
+        <div className="grid items-start gap-7 lg:grid-cols-[240px_minmax(0,1fr)]">
+          {/* Desktop Sidebar */}
 
-          <aside
-            className={`${
-              showFilters ? "block" : "hidden"
-            } overflow-visible rounded-2xl border border-[#E4EAF0] bg-white shadow-[0_8px_30px_rgba(24,59,86,0.07)] lg:sticky lg:top-24 lg:flex lg:h-[calc(100vh-7rem)] lg:flex-col`}
-          >
-            <div className="flex shrink-0 items-center justify-between rounded-t-2xl bg-gradient-to-r from-[#102B40] to-[#244D70] px-5 py-5">
-              <h2 className="flex items-center gap-3 text-lg font-extrabold text-white">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F47C36]/20 text-[#FF9557]">
-                  <Icon name="filter" className="h-6 w-6" />
-                </span>
-                Filters
+          <aside className={`hidden rounded-2xl border p-5 shadow-sm lg:sticky lg:top-24 lg:block ${isDark
+              ? "border-white/10 bg-[#172B40]"
+              : "border-[#EEE9E2] bg-white"
+            }`}>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className={`text-base font-extrabold ${isDark ? "text-white" : "text-[#0B2545]"
+                }`}>
+                {labels.filters}
               </h2>
 
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFB17F] transition hover:text-white"
+                className="text-xs font-bold text-[#0B2545] underline decoration-[#F5A623] underline-offset-4 hover:text-[#F5A623]"
               >
-                <Icon name="reset" className="h-4 w-4" />
-                Clear All
+                {labels.reset}
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-visible rounded-b-2xl p-5 [scrollbar-color:#F47C36_#F1F5F9] [scrollbar-width:thin]">
-              <FilterField icon="search" label="Search Destination">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search for places..."
-                  className={INPUT_CLASS}
-                />
-              </FilterField>
+            {/* Governorates */}
 
-              <FilterField icon="location" label="Governorate">
-                <CustomSelect
-                  value={governorate}
-                  onChange={setGovernorate}
-                  placeholder="Select Governorate"
-                  options={[
-                    { value: "all", label: "All Governorates" },
-                    ...governorates.map((item) => ({
-                      value: item,
-                      label: item,
-                    })),
-                  ]}
-                />
-              </FilterField>
-
-              <FilterField icon="category" label="Category">
-                <CustomSelect
-                  value={category}
-                  onChange={setCategory}
-                  placeholder="Select Category"
-                  options={[
-                    { value: "all", label: "All Categories" },
-                    ...categories.map((item) => ({
-                      value: item,
-                      label: item.replaceAll("_", " "),
-                    })),
-                  ]}
-                />
-              </FilterField>
-
-              <FilterField icon="price" label="Price Range">
-                <CustomSelect
-                  value={maxPrice}
-                  onChange={setMaxPrice}
-                  placeholder="Select Price Range"
-                  options={PRICE_OPTIONS}
-                />
-              </FilterField>
-
-              <FilterField
-                icon="star"
-                label="Rating"
-                iconColor="bg-[#FFF7E8] text-[#E9A323]"
-              >
-                <CustomSelect
-                  value={minRating}
-                  onChange={setMinRating}
-                  placeholder="Select Rating"
-                  options={RATING_OPTIONS}
-                />
-              </FilterField>
-
-              <div className="border-t border-[#E8EDF2] pt-5">
+            <FilterSection title={labels.governorate}>
+              <div className="space-y-2.5">
                 <button
                   type="button"
-                  onClick={() => setShowFilters(false)}
-                  className="w-full rounded-xl bg-gradient-to-r from-[#F47C36] to-[#FF9557] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange-500/30 lg:hidden"
+                  onClick={() => setGovernorate("all")}
+                  className="flex w-full items-center justify-between gap-2 text-left text-sm"
                 >
-                  Show Results
+                  <span className="flex items-center gap-2">
+                    <span className={`h-4 w-4 rounded-full border ${governorate === "all"
+                        ? "border-[#0B2545] bg-[#0B2545] shadow-[inset_0_0_0_3px_white]"
+                        : "border-[#B8C0CA]"
+                      }`} />
+                    <span className={isDark ? "text-white/75" : "text-[#555]"}>
+                      {labels.allGovernorates}
+                    </span>
+                  </span>
+                  <span className="text-xs text-[#999]">{validPlaces.length}</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="hidden w-full items-center justify-center gap-2 rounded-xl border border-[#E1E8EF] px-5 py-3 text-sm font-bold text-[#244D70] transition hover:border-[#F47C36] hover:bg-[#FFF1E8] hover:text-[#D96322] lg:flex"
-                >
-                  <Icon name="reset" className="h-4 w-4" />
-                  Reset Filters
-                </button>
+                {visibleGovernorates.map((item) => {
+                  const active =
+                    normalizeGovernorate(governorate) ===
+                    normalizeGovernorate(item);
+
+                  const count =
+                    governorateCounts[normalizeGovernorate(item)] || 0;
+
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setGovernorate(item)}
+                      className="flex w-full items-center justify-between gap-2 text-left text-sm"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={`h-4 w-4 shrink-0 rounded-full border ${active
+                            ? "border-[#0B2545] bg-[#0B2545] shadow-[inset_0_0_0_3px_white]"
+                            : "border-[#B8C0CA]"
+                          }`} />
+                        <span className={`truncate ${isDark ? "text-white/75" : "text-[#555]"
+                          }`}>
+                          {getGovernorateLabel(item, language)}
+                        </span>
+                      </span>
+                      <span className="text-xs text-[#999]">{count}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+
+              {governorates.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllGovernorates((value) => !value)}
+                  className="mt-3 text-xs font-bold text-[#0B2545] underline decoration-[#F5A623] underline-offset-4"
+                >
+                  {showAllGovernorates ? labels.showLess : labels.showMore}
+                </button>
+              )}
+            </FilterSection>
+
+            {/* Categories */}
+
+            <FilterSection title={labels.category}>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCategory("all")}
+                  className="flex w-full items-center justify-between text-sm"
+                >
+                  <span className={isDark ? "text-white/75" : "text-[#555]"}>
+                    {labels.allCategories}
+                  </span>
+                  <span className="text-xs text-[#999]">{validPlaces.length}</span>
+                </button>
+
+                {visibleCategories.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCategory(item)}
+                    className="flex w-full items-center justify-between gap-2 text-sm"
+                  >
+                    <span className={`min-w-0 truncate ${category === item
+                        ? "font-extrabold text-[#0B2545]"
+                        : isDark
+                          ? "text-white/75"
+                          : "text-[#555]"
+                      }`}>
+                      {getCategoryName(item, language)}
+                    </span>
+                    <span className="text-xs text-[#999]">
+                      {categoryCounts[item] || 0}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {categories.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories((value) => !value)}
+                  className="mt-3 text-xs font-bold text-[#0B2545] underline decoration-[#F5A623] underline-offset-4"
+                >
+                  {showAllCategories ? labels.showLess : labels.showMore}
+                </button>
+              )}
+            </FilterSection>
+
+            {/* Price */}
+
+            <FilterSection title={labels.price}>
+              <div className="space-y-2.5">
+                {PRICE_RANGES.slice(1).map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setPriceRange(
+                      priceRange === item.value ? "all" : item.value
+                    )}
+                    className="flex w-full items-center gap-2 text-sm"
+                  >
+                    <span className={`flex h-4 w-4 items-center justify-center rounded border ${priceRange === item.value
+                        ? "border-[#0B2545] bg-[#0B2545] text-white"
+                        : "border-[#B8C0CA]"
+                      }`}>
+                      {priceRange === item.value && (
+                        <Icon name="check" className="h-3 w-3" />
+                      )}
+                    </span>
+                    <span className={isDark ? "text-white/75" : "text-[#555]"}>
+                      {isArabic ? item.labelAr : item.labelEn}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </FilterSection>
+
+            {/* Rating */}
+
+            <FilterSection title={labels.rating}>
+              <div className="space-y-2.5">
+                {RATING_OPTIONS.slice(1).map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setMinRating(
+                      minRating === item.value ? "all" : item.value
+                    )}
+                    className="flex w-full items-center gap-2 text-sm"
+                  >
+                    <span className={`h-4 w-4 rounded-full border ${minRating === item.value
+                        ? "border-[#0B2545] bg-[#0B2545] shadow-[inset_0_0_0_3px_white]"
+                        : "border-[#B8C0CA]"
+                      }`} />
+                    <span className="flex items-center gap-1 text-[#F5A623]">
+                      <Icon name="star" className="h-3.5 w-3.5 fill-current" />
+                      <span className={isDark ? "text-white/75" : "text-[#555]"}>
+                        {isArabic ? item.labelAr : item.labelEn}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </FilterSection>
+
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D9DEE6] px-4 py-3 text-sm font-bold text-[#0B2545] transition hover:bg-[#E8EDF5]"
+            >
+              <Icon name="reset" className="h-4 w-4" />
+              {labels.reset}
+            </button>
           </aside>
 
-          {/* Results */}
+          {/* Mobile Filter Drawer */}
+
+          {showFilters && (
+            <div className="fixed inset-0 z-[100] lg:hidden">
+              <button
+                type="button"
+                aria-label="Close filters"
+                onClick={() => setShowFilters(false)}
+                className="absolute inset-0 bg-black/50"
+              />
+
+              <aside className={`absolute bottom-0 top-0 w-[min(88%,360px)] overflow-y-auto p-5 shadow-2xl ${isArabic ? "right-0" : "left-0"
+                } ${isDark ? "bg-[#172B40]" : "bg-white"
+                }`}>
+                <div className="mb-6 flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold">
+                    {labels.filters}
+                  </h2>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters(false)}
+                    className="rounded-full p-2 hover:bg-[#E8EDF5]"
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+
+                <FilterSection title={labels.governorate}>
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setGovernorate("all")}
+                      className="flex w-full justify-between text-sm"
+                    >
+                      {labels.allGovernorates}
+                      <span>{validPlaces.length}</span>
+                    </button>
+
+                    {governorates.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setGovernorate(item)}
+                        className="flex w-full justify-between text-sm"
+                      >
+                        {getGovernorateLabel(item, language)}
+                        <span className="text-[#999]">
+                          {governorateCounts[normalizeGovernorate(item)] || 0}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </FilterSection>
+
+                <FilterSection title={labels.category}>
+                  <div className="space-y-3">
+                    {categories.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setCategory(item)}
+                        className="flex w-full justify-between text-sm"
+                      >
+                        {getCategoryName(item, language)}
+                        <span className="text-[#999]">
+                          {categoryCounts[item] || 0}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </FilterSection>
+
+                <FilterSection title={labels.price}>
+                  <div className="space-y-3">
+                    {PRICE_RANGES.slice(1).map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => setPriceRange(
+                          priceRange === item.value ? "all" : item.value
+                        )}
+                        className="flex w-full justify-between text-sm"
+                      >
+                        {isArabic ? item.labelAr : item.labelEn}
+                        {priceRange === item.value && (
+                          <Icon name="check" className="h-4 w-4 text-[#0B2545]" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </FilterSection>
+
+                <FilterSection title={labels.rating}>
+                  <div className="space-y-3">
+                    {RATING_OPTIONS.slice(1).map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => setMinRating(
+                          minRating === item.value ? "all" : item.value
+                        )}
+                        className="flex w-full justify-between text-sm"
+                      >
+                        {isArabic ? item.labelAr : item.labelEn}
+                        {minRating === item.value && (
+                          <Icon name="check" className="h-4 w-4 text-[#0B2545]" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </FilterSection>
+
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="rounded-xl border border-[#D9DEE6] px-3 py-3 text-sm font-bold text-[#0B2545]"
+                  >
+                    {labels.reset}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters(false)}
+                    className="rounded-xl bg-[#0B2545] px-3 py-3 text-sm font-bold text-white"
+                  >
+                    {isArabic ? "عرض النتائج" : "Show Results"}
+                  </button>
+                </div>
+              </aside>
+            </div>
+          )}
+
+          {/* Results Section */}
 
           <section
             ref={resultsRef}
-            className="min-w-0 scroll-mt-24"
+            className="min-w-0 scroll-mt-28"
+            id="places-results"
           >
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="h-8 w-1.5 rounded-full bg-[#F47C36]" />
+            {/* Results Header */}
 
-                <p className="text-sm font-semibold text-[#526579]">
-                  Showing{" "}
-                  <strong className="text-[#183B56]">
-                    {filteredPlaces.length}
+            <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h2 className={`mb-1 text-xl font-extrabold ${isDark ? "text-white" : "text-[#1A1A1A]"
+                  }`}>
+                  {labels.results}
+                </h2>
+
+                <p className={`text-sm ${isDark ? "text-white/55" : "text-[#888]"
+                  }`}>
+                  {labels.showing}{" "}
+                  <strong className={isDark ? "text-white" : "text-[#0B2545]"}>
+                    {firstResult}–{lastResult}
                   </strong>{" "}
-                  of {validPlaces.length} destinations
+                  {labels.of} {filteredPlaces.length} {labels.places}
                 </p>
               </div>
 
-              {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`text-xs font-semibold ${isDark ? "text-white/55" : "text-[#888]"
+                  }`}>
+                  {labels.sort}
+                </span>
+
+                <div className="w-[190px]">
+                  <SelectField
+                    value={sort}
+                    onChange={setSort}
+                    options={SORT_OPTIONS.map((item) => ({
+                      value: item.value,
+                      label: isArabic ? item.labelAr : item.labelEn,
+                    }))}
+                  />
+                </div>
+
+                <div className={`flex rounded-xl border p-1 ${isDark
+                    ? "border-white/10 bg-[#172B40]"
+                    : "border-[#EEE9E2] bg-white"
+                  }`}>
+                  <button
+                    type="button"
+                    onClick={() => setView("grid")}
+                    aria-label={labels.grid}
+                    className={`rounded-lg p-2 ${view === "grid"
+                        ? "bg-[#0B2545] text-white"
+                        : "text-[#888] hover:text-[#0B2545]"
+                      }`}
+                  >
+                    <Icon name="grid" className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setView("list")}
+                    aria-label={labels.list}
+                    className={`rounded-lg p-2 ${view === "list"
+                        ? "bg-[#0B2545] text-white"
+                        : "text-[#888] hover:text-[#0B2545]"
+                      }`}
+                  >
+                    <Icon name="list" className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Filters */}
+
+            {hasActiveFilters && (
+              <div className="mb-5 flex flex-wrap items-center gap-2">
+                {governorate !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setGovernorate("all")}
+                    className="rounded-full bg-[#E8EDF5] px-3 py-1.5 text-xs font-bold text-[#0B2545]"
+                  >
+                    {getGovernorateLabel(governorate, language)} ×
+                  </button>
+                )}
+
+                {category !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setCategory("all")}
+                    className="rounded-full bg-[#E8EDF5] px-3 py-1.5 text-xs font-bold text-[#0B2545]"
+                  >
+                    {getCategoryName(category, language)} ×
+                  </button>
+                )}
+
+                {priceRange !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setPriceRange("all")}
+                    className="rounded-full bg-[#E8EDF5] px-3 py-1.5 text-xs font-bold text-[#0B2545]"
+                  >
+                    {getPriceRange(priceRange)[isArabic ? "labelAr" : "labelEn"]} ×
+                  </button>
+                )}
+
+                {minRating !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setMinRating("all")}
+                    className="rounded-full bg-[#E8EDF5] px-3 py-1.5 text-xs font-bold text-[#0B2545]"
+                  >
+                    {minRating}+ ★
+                  </button>
+                )}
+
+                {search.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="rounded-full bg-[#E8EDF5] px-3 py-1.5 text-xs font-bold text-[#0B2545]"
+                  >
+                    {search} ×
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#E66C2E] transition hover:text-[#183B56]"
+                  className="text-xs font-bold text-[#0B2545] underline decoration-[#F5A623] underline-offset-4"
                 >
-                  <Icon name="close" className="h-4 w-4" />
-                  Clear active filters
+                  {labels.reset}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Destination Cards */}
+            {/* Cards */}
 
-            {filteredPlaces.length > 0 ? (
+            {paginatedPlaces.length > 0 ? (
               <div
                 ref={cardsContainerRef}
-                className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
+                className={
+                  view === "grid"
+                    ? "grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+                    : "flex flex-col gap-5"
+                }
               >
-                {filteredPlaces.map((place) => (
+                {paginatedPlaces.map((place) => (
                   <DestinationCard
                     key={place.id}
                     place={place}
@@ -1019,21 +1560,110 @@ const PlacesPage = () => {
                       navigate(`/places/${placeId}`)
                     }
                     language={language}
+                    view={view}
+                    theme={theme}
                   />
                 ))}
               </div>
             ) : (
-              <EmptyState onClear={clearFilters} />
+              <EmptyState
+                onClear={clearFilters}
+                language={language}
+                dark={isDark}
+              />
+            )}
+
+            {/* Pagination */}
+
+            {filteredPlaces.length > ITEMS_PER_PAGE && (
+              <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  className="rounded-xl border border-[#D9DEE6] bg-white px-4 py-2.5 text-sm font-bold text-[#0B2545] transition hover:bg-[#E8EDF5] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isArabic ? "السابق" : "Previous"}
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => index + 1)
+                  .filter((number) =>
+                    number === 1 ||
+                    number === totalPages ||
+                    Math.abs(number - currentPage) <= 1
+                  )
+                  .map((number, index, array) => (
+                    <span key={number} className="contents">
+                      {index > 0 && number - array[index - 1] > 1 && (
+                        <span className="px-1 text-[#888]">...</span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setPage(number)}
+                        className={`h-10 min-w-10 rounded-xl px-3 text-sm font-bold transition ${currentPage === number
+                            ? "bg-[#0B2545] text-white"
+                            : "border border-[#D9DEE6] bg-white text-[#0B2545] hover:bg-[#E8EDF5]"
+                          }`}
+                      >
+                        {number}
+                      </button>
+                    </span>
+                  ))}
+
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() =>
+                    setPage((value) => Math.min(totalPages, value + 1))
+                  }
+                  className="rounded-xl border border-[#D9DEE6] bg-white px-4 py-2.5 text-sm font-bold text-[#0B2545] transition hover:bg-[#E8EDF5] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isArabic ? "التالي" : "Next"}
+                </button>
+              </div>
             )}
           </section>
         </div>
 
-        {/* Data Disclaimer */}
+        {/* Trip Banner */}
 
-        <p className="mt-10 border-t border-[#E5EAF0] pt-5 text-xs leading-6 text-[#8996A4]">
-          Destination information is provided by the WASLA local dataset. Prices
-          and ratings are mock data for demonstration purposes. Image credits
-          and licenses should be checked before publication.
+        <section className="mt-14 overflow-hidden rounded-3xl bg-[#E8EDF5] px-6 py-9 sm:px-10 sm:py-11">
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="max-w-2xl">
+              <p className="mb-2 text-xs font-extrabold tracking-[0.15em] text-[#B47B1D]">
+                WASLA TRAVEL
+              </p>
+
+              <h2 className="mb-3 text-2xl font-extrabold text-[#0B2545] sm:text-3xl">
+                {labels.tripTitle}
+              </h2>
+
+              <p className="text-sm leading-7 text-[#526579]">
+                {labels.tripSubtitle}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate("/trips")}
+              className="inline-flex shrink-0 items-center gap-3 rounded-xl bg-[#0B2545] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#13315C]"
+            >
+              {labels.plan}
+              <Icon name="arrow" className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
+
+        {/* Disclaimer */}
+
+        <p className={`mt-8 border-t pt-5 text-xs leading-6 ${isDark
+            ? "border-white/10 text-white/40"
+            : "border-[#EEE9E2] text-[#999]"
+          }`}>
+          {isArabic
+            ? "بيانات الأماكن من قاعدة بيانات WASLA. الأسعار والتقييمات بيانات تجريبية للعرض فقط، ويجب مراجعة مصادر الصور وتراخيصها قبل النشر."
+            : "Destination information is provided by the WASLA local dataset. Prices and ratings are mock data for demonstration purposes. Image credits and licenses should be checked before publication."}
         </p>
       </div>
     </main>

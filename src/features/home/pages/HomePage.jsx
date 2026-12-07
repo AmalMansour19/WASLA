@@ -33,6 +33,10 @@ import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 import { packages } from "../../packages/packagesShared.jsx";
 import { getGuides } from "../../guides/services/guidesService.js";
 import GuideCard from "../../guides/components/GuideCard.jsx";
+import {
+  loadFavorites,
+  saveFavorites,
+} from "../../guides/guideUtils.js";
 
 import { getDestinationMeta } from "../../places/data/mockDestinationMeta.js";
 import { getCategoryLabel } from "../../places/utils/categoryTranslations.js";
@@ -412,7 +416,7 @@ function HomePage() {
 
   const [featuredGuides, setFeaturedGuides] = useState([]);
   const [guidesLoading, setGuidesLoading] = useState(true);
-
+  const [favorites, setFavorites] = useState(loadFavorites);
   /* ---------- Hero Slides ---------- */
 
   const heroSlides = useMemo(
@@ -575,6 +579,16 @@ function HomePage() {
       isMounted = false;
     };
   }, []);
+  function toggleFavorite(id) {
+    setFavorites((current) => {
+      const next = current.includes(id)
+        ? current.filter((x) => x !== id)
+        : [...current, id];
+
+      saveFavorites(next);
+      return next;
+    });
+  }
 
   /* ---------- Hero Video ---------- */
 
@@ -644,7 +658,7 @@ function HomePage() {
     >
       {/* 1. CINEMATIC HERO */}
 
-      <section className="relative isolate min-h-[780px] overflow-hidden bg-[#102B40] text-white lg:min-h-[850px]">
+      <section className="relative isolate h-screen min-h-[650px] max-h-[900px] overflow-hidden bg-[#102B40] text-white">
         <AnimatePresence mode="wait" initial={false}>
           {currentHeroSlide.type === "video" ? (
             <motion.video
@@ -687,7 +701,7 @@ function HomePage() {
 
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#102B40]/80 via-transparent to-[#102B40]/20" />
 
-        <div className="relative mx-auto flex min-h-[780px] max-w-7xl items-center px-5 pb-48 pt-32 sm:px-8 lg:min-h-[850px] lg:px-10 lg:pb-52">
+        <div className="relative mx-auto flex h-full max-w-7xl items-center px-5 pb-40 pt-24 sm:px-8 lg:px-10 lg:pb-44">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentHeroSlide.id}
@@ -704,21 +718,21 @@ function HomePage() {
                 <span className="text-white/65">WASLA</span>
               </div>
 
-              <h1 className="max-w-[680px] text-4xl font-black leading-[1.3] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-[68px] lg:leading-[1.2]">
+              <h1 className="max-w-[600px] text-3xl font-black leading-[1.3] tracking-tight text-white drop-shadow-lg sm:text-5xl lg:text-[56px] lg:leading-[1.2]">
                 {currentHeroSlide.title}
                 <span className="mt-3 block text-[var(--wasla-accent)]">
                   {currentHeroSlide.accent}
                 </span>
               </h1>
 
-              <p className="mt-7 max-w-[540px] text-base leading-8 text-white/85 drop-shadow-md sm:text-lg">
+              <p className="mt-5 max-w-[500px] text-sm leading-7 text-white/85 drop-shadow-md sm:text-base">
                 {currentHeroSlide.description}
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link
                   to="/governorates"
-                  className="group inline-flex min-h-[56px] items-center justify-center gap-3 rounded-xl bg-[var(--wasla-accent)] px-7 py-4 font-extrabold text-[#102B40] shadow-lg transition duration-300 hover:-translate-y-1 hover:brightness-105"
+                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--wasla-accent)] px-6 py-3 text-sm font-extrabold text-[#102B40] shadow-lg transition duration-300 hover:-translate-y-1 hover:brightness-105"
                 >
                   {t.hero.explore}
                   <Arrow size={19} className="transition-transform group-hover:translate-x-1" />
@@ -726,23 +740,14 @@ function HomePage() {
 
                 <Link
                   to="/packages"
-                  className="inline-flex min-h-[56px] items-center justify-center gap-3 rounded-xl border border-white/35 bg-white/10 px-7 py-4 font-extrabold text-white shadow-lg backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#102B40]"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 py-3 text-sm font-extrabold text-white shadow-lg backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#102B40]"
                 >
                   {t.hero.packages}
                   <Compass size={19} />
                 </Link>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-white/65 sm:text-sm">
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 size={15} className="text-[var(--wasla-accent)]" />
-                  {isArabic ? "وجهات تستحق الاكتشاف" : "Places worth discovering"}
-                </span>
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 size={15} className="text-[var(--wasla-accent)]" />
-                  {isArabic ? "تجارب محلية" : "Local experiences"}
-                </span>
-              </div>
+
             </motion.div>
           </AnimatePresence>
         </div>
@@ -1034,7 +1039,7 @@ function HomePage() {
 
       {/* 4. FEATURED GUIDES */}
 
-      <section className="wg relative overflow-hidden bg-[var(--wg-bg)] px-5 py-24 sm:px-8 lg:py-28">
+      <section className="wg relative overflow-hidden bg-[var(--wg-bg)] px-5 py-16 sm:px-8 lg:py-20">
         <div className="pointer-events-none absolute -end-24 top-10 h-72 w-72 rounded-full bg-[var(--wg-accent)]/10 blur-3xl" />
         <div className="pointer-events-none absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-[var(--wg-teal)]/10 blur-3xl" />
 
@@ -1047,11 +1052,11 @@ function HomePage() {
                   {t.guides.featuredEyebrow}
                 </span>
 
-                <h2 className="text-3xl font-black leading-tight text-[var(--wg-ink)] sm:text-4xl lg:text-5xl">
+                <h2 className="text-2xl font-black leading-tight text-[var(--wg-ink)] sm:text-3xl lg:text-4xl">
                   {t.guides.featuredTitle}
                 </h2>
 
-                <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--wg-muted)] sm:text-base">
+                <p className="mt-3 max-w-xl text-sm leading-7 text-[var(--wg-muted)] sm:text-base">
                   {t.guides.featuredDescription}
                 </p>
               </div>
@@ -1067,7 +1072,7 @@ function HomePage() {
           </Reveal>
 
           {guidesLoading ? (
-            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-9 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((item) => (
                 <div
                   key={item}
@@ -1079,7 +1084,12 @@ function HomePage() {
             <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featuredGuides.map((guide, index) => (
                 <Reveal key={guide.id || guide._id} delay={index * 0.1}>
-                  <GuideCard guide={guide} language={lang} />
+                  <GuideCard
+                    guide={guide}
+                    language={lang}
+                    isFavorite={favorites.includes(guide.id)}
+                    onToggleFavorite={toggleFavorite}
+                  />
                 </Reveal>
               ))}
             </div>

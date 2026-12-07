@@ -47,7 +47,7 @@ function GuideCard({ guide, language, isFavorite, onToggleFavorite }) {
             size={18}
             className={
               isFavorite
-                ? 'fill-[#e8751a] text-[#e8751a]'
+                ? 'fill-red-500 text-red-500'
                 : 'text-[var(--wg-muted)]'
             }
           />
