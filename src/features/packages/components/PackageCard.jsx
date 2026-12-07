@@ -9,6 +9,7 @@ import {
   reviewsLabel,
 } from '../packagesShared.jsx';
 import { getSavedPackages, togglePackageSaved } from '../packageFavorites.js';
+import { useInView } from './Reveal.jsx';
 
 export function formatPrice(price, isArabic) {
   return isArabic ? `${price.toLocaleString('en-US')} جنيه` : `EGP ${price.toLocaleString('en-US')}`;
@@ -19,6 +20,7 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
   const navigate = useNavigate();
   const [saved, setSaved] = useState(() => getSavedPackages(user?.id).includes(pkg.id));
   const [pop, setPop] = useState(false);
+  const [revealRef, inView] = useInView();
 
   const name = isArabic ? pkg.nameAr : pkg.nameEn;
   const places = isArabic ? pkg.placesAr : pkg.placesEn;
@@ -37,15 +39,19 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
   };
 
   return (
+    <div
+      ref={revealRef}
+      className={`pk-scroll h-full ${inView ? 'is-in' : ''}`}
+      style={{ '--pk-delay': `${(index % 3) * 90}ms` }}
+    >
     <article
-      className="pk-reveal group relative flex flex-col overflow-hidden rounded-3xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] text-[var(--wasla-text)] shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[var(--wasla-shadow-hover)]"
-      style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
+      className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[var(--wasla-border)] bg-[var(--wasla-surface)] text-[var(--wasla-text)] shadow-sm transition duration-300 hover:-translate-y-1.5 hover:border-[var(--wasla-accent)]/40 hover:shadow-2xl hover:shadow-[var(--wasla-shadow-hover)]"
     >
       {/* Image */}
       <Link
         to={`/packages/${pkg.id}`}
         aria-label={name}
-        className={`pk-still relative block overflow-hidden bg-gradient-to-br from-[var(--wasla-primary)] to-[var(--wasla-primary-light)] ${
+        className={`pk-still relative isolate block overflow-hidden bg-gradient-to-br from-[var(--wasla-primary)] to-[var(--wasla-primary-light)] ${
           compact ? 'h-44' : 'h-56'
         }`}
       >
@@ -57,21 +63,23 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
           credit={pkg.imageCredit}
           showCredit={false}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/25" />
+        <div className="absolute inset-0 z-[1] bg-gradient-to-t from-black/70 via-black/10 to-black/25" />
+        {/* hover: the bottom of the image gets slightly richer, nothing moves or zooms */}
+        <div className="absolute inset-0 z-[1] bg-gradient-to-t from-[var(--wasla-primary-dark)]/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {pkg.popular && (
-          <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--wasla-accent)] px-3 py-1 text-xs font-bold text-white shadow-lg">
+          <span className="absolute start-3 top-3 z-[2] inline-flex items-center gap-1 rounded-full bg-[var(--wasla-accent)] px-3 py-1 text-xs font-bold text-white shadow-lg">
             <Flame size={12} />
             {isArabic ? 'الأكثر طلباً' : 'Popular'}
           </span>
         )}
 
-        <span className="absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-md ring-1 ring-white/25">
+        <span className="absolute bottom-3 start-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
           <CalendarDays size={13} />
           {daysLabel(pkg.days, isArabic)}
         </span>
 
-        <span className="absolute bottom-3 end-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-md ring-1 ring-white/25">
+        <span className="absolute bottom-3 end-3 z-[2] inline-flex items-center gap-1 rounded-full bg-black/35 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/25">
           <MapPin size={13} />
           {isArabic ? pkg.locationAr : pkg.locationEn}
         </span>
@@ -150,7 +158,7 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
           </div>
           <Link
             to={`/packages/${pkg.id}`}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--wasla-primary)] px-4 py-2.5 text-sm font-bold text-white transition hover:gap-3 hover:bg-[var(--wasla-accent)] dark:text-[var(--wasla-background)]"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--wasla-primary)] px-4 py-2.5 text-sm font-bold text-white transition-all duration-300 group-hover:gap-3 group-hover:bg-[var(--wasla-accent)] group-hover:text-white dark:text-[var(--wasla-background)]"
           >
             {isArabic ? 'التفاصيل' : 'Details'}
             <ArrowRight size={16} className="rtl:rotate-180" />
@@ -158,6 +166,7 @@ function PackageCard({ pkg, isArabic, index = 0, compact = false }) {
         </div>
       </div>
     </article>
+    </div>
   );
 }
 
