@@ -120,7 +120,7 @@ function LoginPage() {
 
             await login(formData.email.trim(), formData.password);
 
-            navigate('/');
+            navigate('/dashboard', { replace: true });
         } catch {
             setError(
                 isArabic
