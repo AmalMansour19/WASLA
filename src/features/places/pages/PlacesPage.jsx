@@ -21,21 +21,45 @@ import { usePreferences } from "../../../app/contexts/PreferencesContext.jsx";
 
 const ITEMS_PER_PAGE = 12;
 
+
 const GOVERNORATE_NAMES = {
-  Alexandria: { ar: "الإسكندرية", en: "Alexandria" },
-  "الإسكندرية": { ar: "الإسكندرية", en: "Alexandria" },
-  Aswan: { ar: "أسوان", en: "Aswan" },
-  "أسوان": { ar: "أسوان", en: "Aswan" },
-  Cairo: { ar: "القاهرة", en: "Cairo" },
-  "القاهرة": { ar: "القاهرة", en: "Cairo" },
-  Giza: { ar: "الجيزة", en: "Giza" },
-  "الجيزة": { ar: "الجيزة", en: "Giza" },
-  Luxor: { ar: "الأقصر", en: "Luxor" },
-  "الأقصر": { ar: "الأقصر", en: "Luxor" },
-  "Red Sea": { ar: "البحر الأحمر", en: "Red Sea" },
-  "البحر الأحمر": { ar: "البحر الأحمر", en: "Red Sea" },
-  Beheira: { ar: "البحيرة", en: "Beheira" },
-  "البحيرة": { ar: "البحيرة", en: "Beheira" },
+  alexandria: { ar: "الإسكندرية", en: "Alexandria" },
+  aswan: { ar: "أسوان", en: "Aswan" },
+  cairo: { ar: "القاهرة", en: "Cairo" },
+  giza: { ar: "الجيزة", en: "Giza" },
+  luxor: { ar: "الأقصر", en: "Luxor" },
+  "red sea": { ar: "البحر الأحمر", en: "Red Sea" },
+  beheira: { ar: "البحيرة", en: "Beheira" },
+  sharqia: { ar: "الشرقية", en: "Sharqia" },
+};
+
+const GOVERNORATE_ALIASES = {
+  alexandria: "alexandria",
+  "الإسكندرية": "alexandria",
+  "الاسكندرية": "alexandria",
+
+  aswan: "aswan",
+  "أسوان": "aswan",
+
+  cairo: "cairo",
+  "القاهرة": "cairo",
+
+  giza: "giza",
+  "الجيزة": "giza",
+
+  luxor: "luxor",
+  "الأقصر": "luxor",
+  الاقصر: "luxor",
+
+  "red sea": "red sea",
+  "البحر الأحمر": "red sea",
+  "البحر الاحمر": "red sea",
+
+  beheira: "beheira",
+  "البحيرة": "beheira",
+
+  sharqia: "sharqia",
+  "الشرقية": "sharqia",
 };
 
 const PRICE_RANGES = [
@@ -71,40 +95,22 @@ const getPlaceDescription = (place, language) =>
     : place.descriptionEn || place.descriptionAr || "";
 
 const normalizeGovernorate = (value = "") => {
-  const normalized = value.trim().toLowerCase();
+  const normalized = String(value).trim().toLowerCase();
 
-  const aliases = {
-    alexandria: "alexandria",
-    "الإسكندرية": "alexandria",
-    aswan: "aswan",
-    "أسوان": "aswan",
-    cairo: "cairo",
-    "القاهرة": "cairo",
-    giza: "giza",
-    "الجيزة": "giza",
-    luxor: "luxor",
-    "الأقصر": "luxor",
-    "red sea": "red sea",
-    "البحر الأحمر": "red sea",
-    beheira: "beheira",
-    "البحيرة": "beheira",
-  };
-
-  return aliases[normalized] || normalized;
+  return GOVERNORATE_ALIASES[normalized] || normalized;
 };
+
 
 const getGovernorateLabel = (value, language) => {
-  const names = GOVERNORATE_NAMES[value];
-
-  if (names) return names[language] || names.en;
-
   const normalized = normalizeGovernorate(value);
-  const matchingNames = Object.values(GOVERNORATE_NAMES).find(
-    (item) => normalizeGovernorate(item.en) === normalized
-  );
+  const names = GOVERNORATE_NAMES[normalized];
 
-  return matchingNames?.[language] || value;
-};
+  if (names) {
+    return names[language] || names.en;
+  }
+
+  return value || "";
+}
 
 const getCategoryName = (category, language) =>
   getCategoryLabel(category, language) || category?.replaceAll("_", " ") || "";
