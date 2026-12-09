@@ -658,7 +658,10 @@ function HomePage() {
     >
       {/* 1. CINEMATIC HERO */}
 
-      <section className="relative isolate h-screen min-h-[650px] max-h-[900px] overflow-hidden bg-[#102B40] text-white">
+
+      {/* 1. CINEMATIC HERO */}
+
+      <section className="relative isolate h-[100svh] min-h-[900px] max-h-none overflow-hidden bg-[#102B40] text-white sm:h-screen sm:min-h-[650px] sm:max-h-[900px]">
         <AnimatePresence mode="wait" initial={false}>
           {currentHeroSlide.type === "video" ? (
             <motion.video
@@ -695,13 +698,14 @@ function HomePage() {
         </AnimatePresence>
 
         <div
-          className={`absolute inset-0 -z-10 ${isArabic ? "bg-gradient-to-l" : "bg-gradient-to-r"
-            } from-[#102B40]/95 via-[#102B40]/65 to-[#102B40]/5`}
+          className={`absolute inset-0 -z-10 ${
+            isArabic ? "bg-gradient-to-l" : "bg-gradient-to-r"
+          } from-[#102B40]/95 via-[#102B40]/65 to-[#102B40]/5`}
         />
 
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#102B40]/80 via-transparent to-[#102B40]/20" />
 
-        <div className="relative mx-auto flex h-full max-w-7xl items-center px-5 pb-40 pt-24 sm:px-8 lg:px-10 lg:pb-44">
+        <div className="relative mx-auto flex h-full max-w-7xl items-start px-5 pb-[220px] pt-28 sm:items-center sm:px-8 sm:pb-40 sm:pt-24 lg:px-10 lg:pb-44">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentHeroSlide.id}
@@ -711,43 +715,44 @@ function HomePage() {
               transition={{ duration: 0.65 }}
               className="me-auto w-full max-w-[680px] text-start"
             >
-              <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-white/20 bg-[#102B40]/45 px-5 py-3 text-sm font-bold text-white shadow-lg backdrop-blur-xl">
+              <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-[#102B40]/45 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-xl sm:mb-7 sm:gap-3 sm:px-5 sm:py-3 sm:text-sm">
                 <Compass size={17} className="shrink-0 text-[var(--wasla-accent)]" />
                 <span>{currentHeroSlide.location}</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--wasla-accent)]" />
                 <span className="text-white/65">WASLA</span>
               </div>
 
-              <h1 className="max-w-[600px] text-3xl font-black leading-[1.3] tracking-tight text-white drop-shadow-lg sm:text-5xl lg:text-[56px] lg:leading-[1.2]">
+              <h1 className="max-w-[600px] text-[27px] font-black leading-[1.25] tracking-tight text-white drop-shadow-lg sm:text-5xl sm:leading-[1.3] lg:text-[56px] lg:leading-[1.2]">
                 {currentHeroSlide.title}
-                <span className="mt-3 block text-[var(--wasla-accent)]">
+                <span className="mt-2 block text-[var(--wasla-accent)] sm:mt-3">
                   {currentHeroSlide.accent}
                 </span>
               </h1>
 
-              <p className="mt-5 max-w-[500px] text-sm leading-7 text-white/85 drop-shadow-md sm:text-base">
+              <p className="mt-3 max-w-[500px] text-[13px] leading-6 text-white/85 drop-shadow-md sm:mt-5 sm:text-base sm:leading-7">
                 {currentHeroSlide.description}
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+              <div className="mt-5 flex w-full max-w-[420px] flex-col items-stretch gap-3 sm:mt-9 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-4">
                 <Link
                   to="/governorates"
-                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--wasla-accent)] px-6 py-3 text-sm font-extrabold text-[#102B40] shadow-lg transition duration-300 hover:-translate-y-1 hover:brightness-105"
+                  className="group inline-flex min-h-[50px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--wasla-accent)] px-5 py-3 text-center text-sm font-extrabold text-[#102B40] shadow-lg transition-all duration-300 hover:-translate-y-1 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#102B40] sm:min-h-[52px] sm:w-auto sm:min-w-[190px]"
                 >
-                  {t.hero.explore}
-                  <Arrow size={19} className="transition-transform group-hover:translate-x-1" />
+                  <span>{t.hero.explore}</span>
+                  <Arrow
+                    size={18}
+                    className="shrink-0 transition-transform group-hover:translate-x-1 rtl:rotate-180"
+                  />
                 </Link>
 
                 <Link
                   to="/packages"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 py-3 text-sm font-extrabold text-white shadow-lg backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#102B40]"
+                  className="inline-flex min-h-[50px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-center text-sm font-extrabold text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#102B40] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#102B40] sm:min-h-[52px] sm:w-auto sm:min-w-[190px]"
                 >
-                  {t.hero.packages}
-                  <Compass size={19} />
+                  <span>{t.hero.packages}</span>
+                  <Compass size={18} className="shrink-0" />
                 </Link>
               </div>
-
-
             </motion.div>
           </AnimatePresence>
         </div>
@@ -783,10 +788,11 @@ function HomePage() {
                     onClick={() => setActiveHeroSlide(index)}
                     aria-label={slide.location}
                     aria-pressed={activeHeroSlide === index}
-                    className={`group relative h-[76px] min-w-[112px] overflow-hidden rounded-xl border-2 transition-all duration-300 sm:min-w-[140px] ${activeHeroSlide === index
+                    className={`group relative h-[76px] min-w-[112px] overflow-hidden rounded-xl border-2 transition-all duration-300 sm:min-w-[140px] ${
+                      activeHeroSlide === index
                         ? "border-[var(--wasla-accent)] opacity-100"
                         : "border-white/20 opacity-65 hover:border-white/70 hover:opacity-100"
-                      }`}
+                    }`}
                   >
                     <img
                       src={slide.thumbnail || slide.image}
@@ -825,6 +831,7 @@ function HomePage() {
           </div>
         </div>
       </section>
+
 
       {/* 2. FEATURED DESTINATIONS */}
 
