@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-    ArrowLeft, Briefcase, Calendar, CalendarDays, CheckCircle2,
-    MapPin, Minus, Plus, ShieldCheck, Star, Users, Zap,
+  ArrowLeft, Briefcase, Calendar, CalendarDays, CheckCircle2,
+  MapPin, MessageCircle, Minus, Plus, ShieldCheck, Star, Users, Zap,
 } from 'lucide-react';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import { useAuth } from '../../../app/contexts/AuthContext.jsx';
+import { getGuideAccountByProfileId } from '../../auth/services/authService.js';
+import { getOrCreateConversation } from '../../chat/services/chatService.js';
 import GuideCard from '../components/GuideCard.jsx';
 import GuidePhoto from '../components/GuidePhoto.jsx';
 import {
@@ -346,9 +348,11 @@ function BookingCard({ guide, name, language }) {
 }
 
 function GuideProfilePage() {
+  const navigate = useNavigate();
     const params = useParams();
     const id = params.id ?? params.guideId ?? params.slug;
-    const { language } = usePreferences();
+  const { language } = usePreferences();
+  const { user } = useAuth();
     const isArabic = language === 'ar';
     const tx = TEXT[language];
 
@@ -434,6 +438,27 @@ function GuideProfilePage() {
     const city = guideCity(guide, isArabic);
     const langs = languageNames(guide, language);
 
+  const linkedGuideAccount = getGuideAccountByProfileId(guide.id);
+
+  const canStartChat =
+    user?.role === 'tourist' &&
+    linkedGuideAccount &&
+    linkedGuideAccount.id !== user.id;
+    
+  const handleStartChat = () => {
+    if (!canStartChat) return;
+
+    const conversation = getOrCreateConversation({
+      touristId: user.id,
+      guideId: linkedGuideAccount.id,
+      guideProfileId: guide.id,
+    });
+
+    navigate(
+      `/dashboard/tourist/messages?conversationId=${conversation.id}`
+    );
+  };
+
     return (
         <div className="wg min-h-screen pb-20 pt-6">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -477,6 +502,18 @@ function GuideProfilePage() {
                         <p className="mt-6 max-w-2xl leading-8 text-[var(--wg-muted)]">
                             {pick(guide, 'bio', isArabic)}
                         </p>
+
+                        {canStartChat && (
+                                        <button
+                                          type="button"
+                                          onClick={handleStartChat}
+                                          className="wg-focus mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--wg-accent)] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[var(--wg-accent-d)]"
+                                        >
+                                          <MessageCircle size={18} />
+                                          {isArabic ? 'تواصل مع المرشد' : 'Chat with Guide'}
+                                        </button>
+                                      )}
+
 
                         <ul className="mt-6 space-y-3 text-sm font-medium">
                             <li className="flex items-center gap-3">

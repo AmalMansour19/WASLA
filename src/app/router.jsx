@@ -39,7 +39,7 @@ import AdminPlacesPage from "../features/admin/pages/AdminPlacesPage.jsx";
 import AdminPackagesPage from "../features/admin/pages/AdminPackagesPage.jsx";
 import AdminUsersPage from "../features/admin/pages/AdminUsersPage.jsx";
 import AdminGuidesPage from "../features/admin/pages/AdminGuidesPage.jsx";
-
+import ChatPage from "../features/chat/pages/ChatPage.jsx";
 // Tourist Bookings & Trips
 import TouristBookingsPage from "../features/bookings/pages/TouristBookingsPage.jsx";
 import TouristTripsPage from "../features/trips/pages/TouristTripsPage.jsx";
@@ -135,6 +135,10 @@ const router = createBrowserRouter([
                 path: "dashboard/tourist/reviews",
                 element: <MyReviewsPage />,
               },
+              {
+                path: "dashboard/tourist/messages",
+                element: <ChatPage />,
+              },
             ],
           },
         ],
@@ -165,6 +169,10 @@ const router = createBrowserRouter([
                 path: "dashboard/guide/trips",
  
                 element: <GuideTripsPage />,
+              },
+              {
+                path: "dashboard/guide/messages",
+                element: <ChatPage />,
               },
             ],
           },

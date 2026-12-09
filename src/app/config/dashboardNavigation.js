@@ -37,6 +37,12 @@ export const dashboardNavigation = {
             path: "/dashboard/tourist/reviews",
             icon: "Star",
         },
+        {
+            label: "Messages",
+            labelAr: "الرسائل",
+            path: "/dashboard/tourist/messages",
+            icon: "MessageCircle",
+        },
     ],
 
     guide: [
@@ -63,6 +69,12 @@ export const dashboardNavigation = {
             labelAr: "رحلاتي",
             path: "/dashboard/guide/trips",
             icon: "Map",
+        },
+        {
+            label: "Messages",
+            labelAr: "الرسائل",
+            path: "/dashboard/guide/messages",
+            icon: "MessageCircle",
         },
     ],
 

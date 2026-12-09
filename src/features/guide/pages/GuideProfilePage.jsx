@@ -12,12 +12,35 @@ import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 
 import ProfileAvatar from '../../profile/components/ProfileAvatar.jsx';
-
+import { getGuides } from '../../guides/services/guidesService.js';
+import { guideName } from '../../guides/guideUtils.js';
 function GuideProfilePage() {
     const { user, updateProfile } = useAuth();
     const { language } = usePreferences();
 
     const isArabic = language === 'ar';
+    const [availableGuides, setAvailableGuides] = useState([]);
+    const [selectedGuideProfileId, setSelectedGuideProfileId] = useState(
+        user?.guideProfileId || ''
+    );
+
+    useEffect(() => {
+        let isMounted = true;
+
+        getGuides().then((data) => {
+            if (isMounted) {
+                setAvailableGuides(data);
+            }
+        });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        setSelectedGuideProfileId(user?.guideProfileId || '');
+    }, [user?.guideProfileId]);
 
     const [image, setImage] = useState(user?.image || null);
 
@@ -64,6 +87,7 @@ function GuideProfilePage() {
             updateProfile({
                 ...formData,
                 image,
+                guideProfileId: selectedGuideProfileId,
             });
 
             setMessage(
@@ -288,6 +312,34 @@ function GuideProfilePage() {
                                 placeholder={isArabic ? 'مثال: القاهرة، الجيزة' : 'e.g. Cairo, Giza'}
                             />
                         </div>
+                    </div>
+
+                    <div className="mb-5">
+                        <label className={labelClass}>
+                            {isArabic ? 'البروفايل العام الخاص بك' : 'Your Public Guide Profile'}
+                        </label>
+
+                        <select
+                            value={selectedGuideProfileId}
+                            onChange={(event) => setSelectedGuideProfileId(event.target.value)}
+                            className={inputClass}
+                        >
+                            <option value="">
+                                {isArabic ? 'اختاري البروفايل الخاص بك' : 'Select your public profile'}
+                            </option>
+
+                            {availableGuides.map((guide) => (
+                                <option key={guide.id} value={guide.id}>
+                                    {guideName(guide, isArabic)} - {guide.id}
+                                </option>
+                            ))}
+                        </select>
+
+                        <p className="mt-2 text-xs text-[var(--wasla-muted)]">
+                            {isArabic
+                                ? 'اختاري البروفايل الذي تريدين استقبال رسائل السياح من خلاله.'
+                                : 'Choose the public profile through which tourists can message you.'}
+                        </p>
                     </div>
 
                     <div className="mt-5">

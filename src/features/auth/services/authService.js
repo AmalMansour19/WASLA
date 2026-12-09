@@ -44,6 +44,39 @@ function getAllUsers() {
 export function getAdminUsers() {
     return getAllUsers().map(({ password, ...user }) => user);
 }
+// Get a user's public profile by ID
+export function getUserById(userId) {
+    if (!userId) return null;
+
+    const user = getAllUsers().find(
+        (item) => item.id === userId
+    );
+
+    if (!user) return null;
+
+    const { password, ...safeUser } = user;
+
+    return safeUser;
+}
+
+// Find the guide account linked to a public guide profile
+export function getGuideAccountByProfileId(guideProfileId) {
+    if (!guideProfileId) return null;
+
+    const guide = getAllUsers().find(
+        (user) =>
+            user.role === 'guide' &&
+            String(user.guideProfileId) === String(guideProfileId)
+    );
+
+    if (!guide) return null;
+
+    return {
+        id: guide.id,
+        name: guide.name,
+        image: guide.image || null,
+    };
+}
 
 // Save a user without exposing the password
 function sanitizeUser(user) {
@@ -198,6 +231,7 @@ export function updateProfile(userId, profileData) {
         'languages',
         'governorates',
         'price',
+        ...(user.role === 'guide' ? ['guideProfileId'] : []),
     ];
     const updatedFields = {};
 
