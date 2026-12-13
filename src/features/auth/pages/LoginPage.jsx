@@ -118,9 +118,16 @@ function LoginPage() {
         try {
             setIsSubmitting(true);
 
-            await login(formData.email.trim(), formData.password);
+            const loggedInUser = await login(
+                formData.email.trim(),
+                formData.password
+            );
 
-            navigate('/dashboard', { replace: true });
+            if (loggedInUser.role === 'admin') {
+                navigate('/dashboard/admin', { replace: true });
+            } else {
+                navigate('/', { replace: true });
+            }
         } catch {
             setError(
                 isArabic

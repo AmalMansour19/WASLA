@@ -7,6 +7,7 @@ import { useAuth } from '../../../app/contexts/AuthContext.jsx';
 import { usePreferences } from '../../../app/contexts/PreferencesContext.jsx';
 import { getUserById } from '../../auth/services/authService.js';
 import {
+    CHAT_UPDATED_EVENT,
     getConversationsForUser,
     getConversationById,
     markConversationAsRead,
@@ -77,6 +78,44 @@ function ChatPage() {
             markConversationAsRead(conversationId, user.id, role);
         }
     }, [user?.id, role, conversationId]);
+
+
+    useEffect(() => {
+        if (!user?.id || !['tourist', 'guide'].includes(role)) {
+            return;
+        }
+
+        const refreshConversations = () => {
+            setConversations(
+                getConversationsForUser(user.id, role)
+            );
+        };
+
+        window.addEventListener(
+            CHAT_UPDATED_EVENT,
+            refreshConversations
+        );
+
+        const handleStorageChange = (event) => {
+            if (event.key === 'wasla_chat_conversations') {
+                refreshConversations();
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+
+        return () => {
+            window.removeEventListener(
+                CHAT_UPDATED_EVENT,
+                refreshConversations
+            );
+
+            window.removeEventListener(
+                'storage',
+                handleStorageChange
+            );
+        };
+    }, [user?.id, role]);
 
     return (
         <div className="space-y-6">
