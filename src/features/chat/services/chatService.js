@@ -1,6 +1,6 @@
 
 const CHAT_STORAGE_KEY = 'wasla_chat_conversations';
-
+export const CHAT_UPDATED_EVENT = 'wasla-chat-updated';
 // Get all saved conversations
 function getConversations() {
     try {
@@ -19,6 +19,10 @@ function saveConversations(conversations) {
     localStorage.setItem(
         CHAT_STORAGE_KEY,
         JSON.stringify(conversations)
+    );
+
+    window.dispatchEvent(
+        new Event(CHAT_UPDATED_EVENT)
     );
 }
 
